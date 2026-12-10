@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a2e22">
+<meta name="description" content="Mandarin Journey — platform belajar bahasa Mandarin interaktif berbahasa Indonesia, dari pemula hingga HSK 1.">
+<title>Mandarin Journey — Belajar Bahasa Mandarin dari Nol</title>
+
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#/dashboard">
+      <div class="brand-mark">学</div>
+      <div class="brand-text">
+        <span class="brand-name">Mandarin Journey</span>
+        <span class="brand-sub">Belajar dari nol</span>
+      </div>
+    </a>
+
+    <nav id="sidebarNav" aria-label="Navigasi utama">
+      <div class="nav-label">Belajar</div>
+      <a class="nav-item" href="#/dashboard" data-route="dashboard"><span class="ico">🏠</span> Dashboard</a>
+      <a class="nav-item" href="#/levels" data-route="levels"><span class="ico">🎓</span> Level</a>
+      <a class="nav-item" href="#/materials" data-route="materials"><span class="ico">📚</span> Materi</a>
+      <a class="nav-item" href="#/vocabulary" data-route="vocabulary"><span class="ico">📖</span> Kosakata</a>
+      <a class="nav-item" href="#/pinyin" data-route="pinyin"><span class="ico">🔤</span> Konsonan &amp; Vokal</a>
+
+      <div class="nav-label">Latihan</div>
+      <a class="nav-item" href="#/pronunciation" data-route="pronunciation"><span class="ico">🎵</span> Nada</a>
+      <a class="nav-item" href="#/speech" data-route="speech"><span class="ico">🎤</span> Latihan Bicara</a>
+      <a class="nav-item" href="#/quiz" data-route="quiz"><span class="ico">✏️</span> Quiz</a>
+      <a class="nav-item" href="#/conversation" data-route="conversation"><span class="ico">💬</span> Percakapan</a>
+      <a class="nav-item" href="#/progress" data-route="progress"><span class="ico">📈</span> Progres</a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="streak-mini">
+        <span class="fire">🔥</span>
+        <div>
+          <b id="sideStreak">0 hari</b>
+          <span>streak belajar</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1 id="pageTitle">Dashboard</h1>
+        <span id="pageSubtitle">Selamat datang kembali</span>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="pill-stat gold hide-sm" title="Total poin">
+          <span class="em">⭐</span><span id="topPoints">0</span>
+        </div>
+        <div class="pill-stat hide-sm" title="Streak belajar">
+          <span class="em">🔥</span><span id="topStreak">0</span>
+        </div>
+        <button class="icon-btn" id="btnProfile" title="Profil & pengaturan" aria-label="Profil dan pengaturan">⚙️</button>
+        <div class="avatar" id="topAvatar" title="Profil">A</div>
+      </div>
+    </header>
+
+    <main class="content" id="app" tabindex="-1"></main>
+  </div>
+</div>
+
+<!-- ================= BOTTOM NAV (mobile) ================= -->
+<nav class="bottomnav" aria-label="Navigasi bawah">
+  <div class="bottomnav-inner">
+    <a class="bn-item" href="#/dashboard" data-route="dashboard"><span class="ico">🏠</span>Beranda</a>
+    <a class="bn-item" href="#/materials" data-route="materials"><span class="ico">📚</span>Materi</a>
+    <a class="bn-item" href="#/vocabulary" data-route="vocabulary"><span class="ico">📖</span>Kosakata</a>
+    <a class="bn-item" href="#/speech" data-route="speech"><span class="ico">🎤</span>Bicara</a>
+    <a class="bn-item" href="#/progress" data-route="progress"><span class="ico">📈</span>Progres</a>
+  </div>
+</nav>
+
+<div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="true"></div>
+<div id="modalRoot"></div>
+
+<!-- ================= SCRIPTS ================= -->
+<script src="js/data-levels.js"></script>
+<script src="js/data-materials.js"></script>
+<script src="js/data-materials-advanced.js"></script>
+<script src="js/data-vocabulary.js"></script>
+<script src="js/data-vocabulary-advanced.js"></script>
+<script src="js/data-conversations.js"></script>
+<script src="js/data-conversations-advanced.js"></script>
+<script src="js/data-quiz.js"></script>
+<script src="js/data-quiz-advanced.js"></script>
+<script src="js/data-pinyin.js"></script>
+<script src="js/data-merge.js"></script>
+<script src="js/speech.js"></script>
+<script src="js/script.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/pages-levels.js"></script>
+<script src="js/pages-speech.js"></script>
+</body>
+</html>
