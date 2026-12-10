@@ -588,7 +588,7 @@ const App = (function () {
             '<p>' + (done === 0
               ? 'Perjalananmu dimulai hari ini. Mulai dari pengenalan bahasa Mandarin dan kuasai dasar-dasarnya.'
               : done === total
-                ? 'Selamat! Kamu telah menuntaskan seluruh 12 materi. Sekarang pertajam kemampuanmu lewat quiz dan percakapan.'
+                ? 'Selamat! Kamu telah menuntaskan seluruh ' + total + ' materi. Sekarang pertajam kemampuanmu lewat quiz dan percakapan.'
                 : 'Kamu sudah menyelesaikan ' + done + ' dari ' + total + ' materi. Konsistensi kecil setiap hari akan membawamu ke HSK 1.') + '</p>' +
             '<div class="hero-meta">' +
               '<span class="hero-chip">🔥 Streak <b>' + streak + ' hari</b></span>' +
@@ -639,7 +639,7 @@ const App = (function () {
                   '</div>' +
                 '</div>'
               : '<div class="resume-card"><h3 style="font-size:16px;margin-bottom:6px">🎉 Semua materi selesai!</h3>' +
-                '<p class="small muted mb-16">Kamu sudah menuntaskan seluruh 12 materi. Pertahankan dengan quiz dan percakapan.</p>' +
+                '<p class="small muted mb-16">Kamu sudah menuntaskan seluruh ' + total + ' materi. Pertahankan dengan quiz dan percakapan.</p>' +
                 '<button class="btn btn-gold btn-sm" data-goto="quiz">Uji kemampuanmu</button></div>') +
             (last
               ? '<div class="row gap-8 mt-16 small muted"><span>Terakhir dipelajari:</span>' +
@@ -671,7 +671,7 @@ const App = (function () {
             '<div class="stack gap-8">' +
               '<button class="mini-item" data-goto="vocabulary"><span class="mini-num">📖</span><span class="mini-body"><b>Kamus kosakata</b><span>' + vocabTotal + ' kata dalam 9 kategori</span></span></button>' +
               '<button class="mini-item" data-goto="pronunciation"><span class="mini-num">🎵</span><span class="mini-body"><b>Latihan pelafalan</b><span>Empat nada + nada netral</span></span></button>' +
-              '<button class="mini-item" data-goto="conversation"><span class="mini-num">💬</span><span class="mini-body"><b>Percakapan</b><span>7 situasi sehari-hari</span></span></button>' +
+              '<button class="mini-item" data-goto="conversation"><span class="mini-num">💬</span><span class="mini-body"><b>Percakapan</b><span>' + CONVERSATIONS.length + ' situasi sehari-hari</span></span></button>' +
               '<button class="mini-item" data-goto="progress"><span class="mini-num">📈</span><span class="mini-body"><b>Lihat progres</b><span>Statistik & riwayat belajar</span></span></button>' +
             '</div>' +
           '</div>' +
