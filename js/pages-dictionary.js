@@ -449,7 +449,7 @@
         return '<div class="dict-empty"><div class="dict-empty-ico">❓</div>' +
           '<h3>Data karakter tidak tersedia</h3>' +
           '<p>Karakter "' + esc(ch) + '" belum ada dalam basis data Make Me a Hanzi.</p>' +
-          '<button class="btn btn-primary" data-goto="hanzi">Kembali</button></div>';
+          '<button class="btn btn-primary" data-goto="dictionary">Kembali</button></div>';
       }
 
       const fav = inList(HANZI_FAV_KEY, ch);
@@ -544,66 +544,6 @@
   }
 
   /* =========================================================
-     VIEW: Hanzi Explorer
-     ========================================================= */
-  App.register('hanzi', {
-    title: 'Hanzi Explorer',
-    subtitle: 'Jelajahi karakter, radikal, dan komponen',
-    render: function () {
-      const meta = MJDict.meta.hanzi || {};
-      const history = readList(HANZI_HISTORY_KEY).slice(0, 12);
-      const favs = readList(HANZI_FAV_KEY).slice(0, 12);
-
-      return '<div class="page-head">' +
-        '<h2>Hanzi Explorer</h2>' +
-        '<p>' + (meta.characterCount || 0).toLocaleString('id-ID') + ' karakter dari ' +
-          '<a href="' + esc(meta.url || 'https://github.com/skishore/makemeahanzi') + '" target="_blank" rel="noopener">' +
-          esc(meta.source || 'Make Me a Hanzi') + '</a></p>' +
-      '</div>' +
-
-      '<div class="dict-search">' +
-        '<input id="charInput" type="text" maxlength="1" placeholder="Masukkan satu karakter, contoh: 河" ' +
-          'aria-label="Cari karakter">' +
-      '</div>' +
-
-      '<div class="explorer-grid mt-24">' +
-        '<button class="explorer-card" data-goto="radicals">' +
-          '<span class="explorer-ico">部首</span>' +
-          '<b>214 Radikal Kangxi</b>' +
-          '<span>Pelajari radikal, arti, dan karakter yang memakainya</span>' +
-        '</button>' +
-        '<button class="explorer-card" data-goto="dictionary">' +
-          '<span class="explorer-ico">词典</span>' +
-          '<b>Kamus Mandarin</b>' +
-          '<span>Cari kosakata lalu bedah karakternya</span>' +
-        '</button>' +
-      '</div>' +
-
-      (history.length
-        ? '<div class="card card-pad mt-24"><h3 style="font-size:15px;margin-bottom:12px">Terakhir dibuka</h3>' +
-          '<div class="chip-row">' + history.map(function (c) {
-            return '<button class="chip" data-char-detail="' + esc(c) + '">' + esc(c) + '</button>';
-          }).join('') + '</div></div>'
-        : '') +
-
-      (favs.length
-        ? '<div class="card card-pad mt-16"><h3 style="font-size:15px;margin-bottom:12px">Karakter tersimpan</h3>' +
-          '<div class="chip-row">' + favs.map(function (c) {
-            return '<button class="chip" data-char-detail="' + esc(c) + '">' + esc(c) + '</button>';
-          }).join('') + '</div></div>'
-        : '');
-    },
-    after: function () {
-      const input = document.getElementById('charInput');
-      if (!input) return;
-      input.addEventListener('input', function () {
-        const v = input.value.trim();
-        if (v && MJDict.isHanzi(v)) App.go('character/' + encodeURIComponent(v.charAt(0)));
-      });
-    }
-  });
-
-  /* =========================================================
      VIEW: Radicals
      ========================================================= */
   let radFilter = { q: '', strokes: 'all', category: 'all' };
@@ -653,6 +593,12 @@
         '<h2>214 Radikal Kangxi</h2>' +
         '<p>Radikal adalah komponen dasar yang memberi petunjuk makna sebuah karakter.</p>' +
       '</div>' +
+
+      '<div class="dict-search">' +
+        '<input id="charLookup" type="text" maxlength="1" placeholder="Bedah karakter — ketik satu karakter, contoh: 河" ' +
+          'aria-label="Bedah karakter">' +
+      '</div>' +
+
       '<div class="dict-search">' +
         '<input id="radSearch" type="search" placeholder="Cari radikal, pinyin, arti, atau nomor…" ' +
           'aria-label="Cari radikal" disabled>' +
@@ -693,6 +639,14 @@
           category.disabled = false;
         }
         if (search) search.disabled = false;
+
+        const lookup = document.getElementById('charLookup');
+        if (lookup) {
+          lookup.addEventListener('input', function () {
+            const v = lookup.value.trim();
+            if (v && MJDict.isHanzi(v)) App.go('character/' + encodeURIComponent(v.charAt(0)));
+          });
+        }
 
         renderRadicalGrid();
 

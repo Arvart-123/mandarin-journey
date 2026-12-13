@@ -68,9 +68,8 @@ assets/favicon.svg                Ikon aplikasi
 | **Quiz** | 151 soal, 8 tipe, pembahasan + alasan mengapa jawaban salah |
 | **Percakapan** | 28 dialog dengan Hanzi, pinyin, terjemahan, audio per baris |
 | **Progres** | Progress per level & kategori, riwayat aktivitas, riwayat quiz, akurasi bicara |
-| **Kamus Mandarin** | 125.717 entri CC-CIDICT — cari Hanzi, pinyin (bernada/tanpa nada), arti Indonesia; riwayat, favorit, detail kosakata |
-| **Hanzi Explorer** | 9.574 karakter Make Me a Hanzi — breakdown radikal, komponen, etimologi semantik/fonetik |
-| **Radikal** | 214 radikal Kangxi — filter goresan & kategori, daftar karakter terkait |
+| **Kamus Mandarin** | 125.717 entri CC-CIDICT — cari Hanzi, pinyin (bernada/tanpa nada), arti Indonesia; riwayat, favorit, detail kosakata, urutan gores |
+| **Radikal** | 214 radikal Kangxi — filter goresan & kategori, daftar karakter terkait, pencarian karakter |
 | **Character Breakdown** | Analisis struktur karakter, komponen pembentuk, radikal, dan kosakata terkait |
 | **Login / Register** | Akun username + password, progres tersimpan per akun, mode cloud atau lokal |
 | **Panel Admin** | Daftar pengguna terdaftar, total pendaftar, statistik progres per akun |
@@ -220,6 +219,7 @@ node tools/build-radicals.js     # 214 radikal -> js/data/radicals.js
 1. Cari `河流` di Kamus → buka detail → tampil dua karakter (河, 流) dengan radikal masing-masing.
 2. Klik karakter → Character Breakdown menampilkan komponen, radikal, dan etimologi.
 3. Dari radikal `氵` → daftar karakter yang memakainya → kosakata terkait.
+4. Di halaman **Radikal**, kolom "Bedah karakter" bisa dipakai untuk langsung menganalisis satu karakter.
 
 ## Sumber konten & metodologi level
 Dokumentasi lengkap asal-usul konten (materi, kosakata, percakapan, kuis, pinyin, urutan gores) dan dasar penentuan level Basic–HSK 5 tersedia di [`LAPORAN-SUMBER-KONTEN.txt`](LAPORAN-SUMBER-KONTEN.txt).
