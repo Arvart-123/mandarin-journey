@@ -124,16 +124,16 @@ Buka **`#/admin`** (menu **🛡️ Panel Admin** muncul di sidebar setelah login
 
 Cara mengaktifkan admin:
 
-1. Isi `adminEmails` di [`js/config.js`](js/config.js) dengan email akun Anda:
+1. Isi `adminEmails` di [`js/config.js`](js/config.js) dengan email akun Anda (saat ini sudah diisi `affan.radiansyah17@gmail.com`):
 
 ```js
-adminEmails: ['email-anda@gmail.com']
+adminEmails: ['affan.radiansyah17@gmail.com']
 ```
 
 2. Jika memakai Supabase, jalankan sekali di **SQL Editor**:
 
 ```sql
-insert into public.admins (email) values ('email-anda@gmail.com')
+insert into public.admins (email) values ('affan.radiansyah17@gmail.com')
 on conflict (email) do nothing;
 ```
 
