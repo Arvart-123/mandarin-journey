@@ -16,6 +16,6 @@ window.MJ_CONFIG = {
   // Di mode cloud, username ini juga harus dimasukkan ke tabel `admins`
   // di Supabase (lihat supabase/schema.sql) agar bisa membaca data pendaftar.
   adminUsernames: [
-    'affan'
+    'admin123'
   ]
 };

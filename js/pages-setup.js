@@ -60,8 +60,8 @@
       '<li>Buka <b>SQL Editor → New query</b>, tempel seluruh isi file <code>supabase/schema.sql</code> dari repo, lalu klik <b>Run</b>.</li>' +
       '<li>Buka <b>Project Settings → API</b>. Salin <b>Project URL</b> dan kunci <b>anon public</b>.</li>' +
       '<li>Tempel kedua nilai itu pada formulir di bawah, lalu klik <b>Simpan &amp; muat ulang</b>.</li>' +
-      '<li>Daftar akun admin dengan username <code>affan</code>, lalu jalankan di SQL Editor:<br>' +
-        '<code>insert into public.admins (username) values (\'affan\') on conflict (username) do nothing;</code></li>' +
+      '<li>Daftar akun admin dengan username <code>admin123</code>, lalu jalankan di SQL Editor:<br>' +
+        '<code>insert into public.admins (username) values (\'admin123\') on conflict (username) do nothing;</code></li>' +
     '</ol>';
   }
 
@@ -91,7 +91,7 @@
     const code = 'window.MJ_CONFIG = {\n' +
       "  supabaseUrl: '" + url + "',\n" +
       "  supabaseAnonKey: '" + key + "',\n" +
-      "  adminUsernames: ['affan']\n" +
+      "  adminUsernames: ['admin123']\n" +
       '};';
     return '<div class="setup-snippet">' +
       '<div class="row gap-8 wrap mb-8" style="justify-content:space-between">' +
