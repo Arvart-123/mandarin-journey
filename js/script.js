@@ -1316,6 +1316,80 @@ const App = (function () {
      VIEW: Pinyin (Konsonan & Vokal)
      ========================================================= */
   let pinyinTab = 'initials';
+  let pinyinInitialPractice = {
+    initial: '',
+    status: 'idle',
+    target: null,
+    result: null,
+    interim: '',
+    error: '',
+    session: null
+  };
+
+  function stopInitialPractice() {
+    const active = pinyinInitialPractice;
+    pinyinInitialPractice = {
+      initial: '',
+      status: 'idle',
+      target: null,
+      result: null,
+      interim: '',
+      error: '',
+      session: null
+    };
+    if (active.session) active.session.stop();
+  }
+
+  function renderInitialPractice(it) {
+    const attempt = pinyinInitialPractice;
+    if (attempt.initial !== it.p) return '';
+
+    if (attempt.status === 'listening') {
+      return '<div class="feedback pending initial-practice-feedback" aria-live="polite">' +
+        '<b>🎤 Mendengarkan…</b>Ucapkan contoh ' + esc(it.pinyin) + ' (' + esc(it.id) + ').' +
+        (attempt.interim ? '<div class="heard-box mt-8">' + esc(attempt.interim) + '</div>' : '') +
+      '</div>';
+    }
+
+    if (attempt.status === 'error') {
+      return '<div class="feedback no initial-practice-feedback" aria-live="polite">' +
+        '<b>Mikrofon tidak dapat digunakan</b>' + esc(attempt.error) +
+      '</div>';
+    }
+
+    if (attempt.status === 'no-result') {
+      return '<div class="feedback no initial-practice-feedback" aria-live="polite">' +
+        '<b>Belum ada ucapan yang dikenali</b>Ucapkan ' + esc(it.pinyin) + ' dengan jelas, lalu coba lagi.' +
+      '</div>';
+    }
+
+    if (attempt.status !== 'result' || !attempt.result) return '';
+
+    const result = attempt.result;
+    const syllable = result.syllables[0];
+    const heardPinyin = syllable ? syllable.heardPinyin : '';
+    const heardInitial = heardPinyin ? Speech.splitSyllable(heardPinyin).initial : '';
+    const heard = result.transcript
+      ? 'Sistem mengenali ' + esc(result.transcript) + (heardPinyin ? ' (' + esc(heardPinyin) + ')' : '') + '.'
+      : 'Sistem belum mengenali suku katanya.';
+
+    if (syllable && syllable.initialOk === true) {
+      return '<div class="feedback ok initial-practice-feedback" aria-live="polite">' +
+        '<b>✓ Konsonan ' + esc(it.p) + ' terdengar benar</b>' + heard +
+      '</div>';
+    }
+
+    if (syllable && syllable.initialOk === false) {
+      return '<div class="feedback no initial-practice-feedback" aria-live="polite">' +
+        '<b>Belum tepat — target konsonan ' + esc(it.p) + '</b>' +
+        heard + (heardInitial ? ' Konsonan yang terdengar: ' + esc(heardInitial) + '.' : '') +
+      '</div>';
+    }
+
+    return '<div class="feedback no initial-practice-feedback" aria-live="polite">' +
+      '<b>Sistem belum bisa menilai konsonannya</b>' + heard + ' Coba ucapkan lebih jelas.' +
+    '</div>';
+  }
 
   register('pinyin', {
     title: 'Konsonan & Vokal',
@@ -1337,8 +1411,19 @@ const App = (function () {
       let body = '';
 
       if (pinyinTab === 'initials' || pinyinTab === 'finals') {
+        const hasInitialPractice = pinyinTab === 'initials';
+        const canRecognize = Speech.isSupported();
+        const practiceIntro = hasInitialPractice
+          ? '<div class="card card-pad mb-16">' +
+              '<h3 style="font-size:15px;margin-bottom:6px">🎤 Uji pengucapan konsonan</h3>' +
+              '<p class="small muted">Konsonan Mandarin tidak diucapkan sendirian. Tekan tombol pada kartu, lalu ucapkan contoh pinyin lengkap. Sistem akan menilai konsonan awalnya.</p>' +
+              (canRecognize
+                ? '<p class="tiny muted mt-8">Gunakan Chrome atau Edge, izinkan mikrofon, dan ucapkan dengan jelas. Penilaian otomatis dapat dipengaruhi kualitas mikrofon.</p>'
+                : '<p class="tiny" style="color:var(--red-700)">Pengenalan suara tidak tersedia. Coba Chrome atau Edge melalui HTTPS atau localhost.</p>') +
+            '</div>'
+          : '';
         const groups = pinyinTab === 'initials' ? PINYIN_INITIALS : PINYIN_FINALS;
-        body = groups.map(function (g) {
+        body = practiceIntro + groups.map(function (g) {
           return '<div class="card card-pad mb-16">' +
             '<div class="row gap-8 mb-16 wrap">' +
               '<h3 style="font-size:15px">' + esc(g.group) + '</h3>' +
@@ -1346,6 +1431,8 @@ const App = (function () {
             '</div>' +
             '<div class="pinyin-grid">' +
               g.items.map(function (it) {
+                const isListening = hasInitialPractice &&
+                  pinyinInitialPractice.initial === it.p && pinyinInitialPractice.status === 'listening';
                 return '<div class="pinyin-card">' +
                   '<div class="row gap-8" style="align-items:flex-start">' +
                     '<div class="pinyin-sym">' + esc(it.p) + '</div>' +
@@ -1355,11 +1442,21 @@ const App = (function () {
                         '<span class="hanzi" style="font-size:19px">' + esc(it.hanzi) + '</span>' +
                         '<span class="pinyin" style="font-size:13px">' + esc(it.pinyin) + '</span>' +
                         '<span class="tiny muted">' + esc(it.id) + '</span>' +
+                        (hasInitialPractice
+                          ? '<button class="btn btn-ghost btn-sm" data-initial-practice="' + esc(it.p) +
+                            '" data-practice-hanzi="' + esc(it.hanzi) + '" data-practice-pinyin="' + esc(it.pinyin) + '"' +
+                            (isListening ? ' aria-pressed="true"' : ' aria-pressed="false"') +
+                            ' aria-label="' + (isListening ? 'Hentikan latihan konsonan ' : 'Uji pengucapan konsonan ') +
+                              esc(it.p) + '"' +
+                            (canRecognize ? '' : ' disabled') + '>' +
+                            (isListening ? '⏹ Hentikan' : '🎤 Uji konsonan') + '</button>'
+                          : '') +
                       '</div>' +
                     '</div>' +
                     audioBtn(it.hanzi, 'sm') +
                   '</div>' +
                   '<div class="pinyin-tip">' + esc(it.tip) + '</div>' +
+                  (hasInitialPractice ? renderInitialPractice(it) : '') +
                 '</div>';
               }).join('') +
             '</div>' +
@@ -1442,12 +1539,80 @@ const App = (function () {
     after: function () {
       document.querySelectorAll('[data-ptab]').forEach(function (el) {
         el.addEventListener('click', function () {
-          pinyinTab = el.getAttribute('data-ptab');
+          const nextTab = el.getAttribute('data-ptab');
+          if (nextTab !== 'initials') stopInitialPractice();
+          pinyinTab = nextTab;
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-initial-practice]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          if (pinyinInitialPractice.initial === el.getAttribute('data-initial-practice') &&
+              pinyinInitialPractice.status === 'listening') {
+            stopInitialPractice();
+            render();
+            return;
+          }
+
+          stopInitialPractice();
+          const attempt = {
+            initial: el.getAttribute('data-initial-practice'),
+            status: 'listening',
+            target: {
+              hanzi: el.getAttribute('data-practice-hanzi'),
+              pinyin: el.getAttribute('data-practice-pinyin')
+            },
+            result: null,
+            interim: '',
+            error: '',
+            session: null
+          };
+          pinyinInitialPractice = attempt;
+
+          const session = Speech.listenOnce(attempt.target, {
+            onState: function (state, text) {
+              if (pinyinInitialPractice !== attempt) return;
+              if (state === 'listening' || state === 'interim') {
+                attempt.status = 'listening';
+                attempt.interim = text || '';
+                render();
+              } else if (state === 'idle' && attempt.status === 'listening') {
+                attempt.status = 'no-result';
+                attempt.session = null;
+                render();
+              }
+            },
+            onResult: function (result) {
+              if (pinyinInitialPractice !== attempt) return;
+              attempt.result = result;
+              attempt.status = 'result';
+              attempt.session = null;
+              render();
+            },
+            onError: function (code) {
+              if (pinyinInitialPractice !== attempt) return;
+              attempt.error = Speech.errorMessage(code);
+              attempt.status = 'error';
+              attempt.session = null;
+              render();
+            }
+          });
+
+          if (session) {
+            attempt.session = session;
+          } else if (attempt.status === 'listening') {
+            attempt.error = 'Tidak bisa memulai mikrofon. Coba lagi.';
+            attempt.status = 'error';
+          }
           render();
         });
       });
     }
   });
+  App.onRouteLeave = function (from) {
+    if (from === 'pinyin') stopInitialPractice();
+  };
 
   /* =========================================================
      VIEW: Pronunciation

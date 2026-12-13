@@ -53,6 +53,11 @@ const Speech = (function () {
     if (typeof PINYIN_DRILLS !== 'undefined') {
       PINYIN_DRILLS.forEach(function (d) { add(d.hanzi, d.pinyin); });
     }
+    if (typeof PINYIN_INITIALS !== 'undefined') {
+      PINYIN_INITIALS.forEach(function (group) {
+        group.items.forEach(function (item) { add(item.hanzi, item.pinyin); });
+      });
+    }
   }
 
   /* ---------------- Utilitas teks ---------------- */
@@ -291,6 +296,77 @@ const Speech = (function () {
     return true;
   }
 
+  function listenOnce(target, handlers) {
+    if (!SR) return null;
+    const callbacks = handlers || {};
+    let session;
+    try {
+      session = new SR();
+    } catch (e) {
+      if (callbacks.onError) callbacks.onError('start-failed');
+      return null;
+    }
+
+    session.lang = 'zh-CN';
+    session.continuous = false;
+    session.interimResults = true;
+    session.maxAlternatives = 3;
+
+    let completed = false;
+    session.onstart = function () {
+      if (callbacks.onState) callbacks.onState('listening');
+    };
+
+    session.onresult = function (event) {
+      let interim = '';
+      let finalText = '';
+      let confidence = 0;
+
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const res = event.results[i];
+        let best = res[0];
+        for (let j = 1; j < res.length; j++) {
+          if ((res[j].confidence || 0) > (best.confidence || 0)) best = res[j];
+        }
+        if (res.isFinal) {
+          finalText += best.transcript;
+          confidence = Math.max(confidence, best.confidence || 0);
+        } else {
+          interim += best.transcript;
+        }
+      }
+
+      if (interim && callbacks.onState) callbacks.onState('interim', interim);
+      if (finalText && !completed) {
+        completed = true;
+        const result = analyze(target, finalText);
+        result.confidence = Math.round(confidence * 100);
+        if (callbacks.onResult) callbacks.onResult(result);
+      }
+    };
+
+    session.onerror = function (event) {
+      if (callbacks.onError) callbacks.onError(event.error);
+    };
+
+    session.onend = function () {
+      if (callbacks.onState) callbacks.onState('idle');
+    };
+
+    try {
+      session.start();
+    } catch (e) {
+      if (callbacks.onError) callbacks.onError('start-failed');
+      return null;
+    }
+
+    return {
+      stop: function () {
+        try { session.stop(); } catch (e) { /* abaikan */ }
+      }
+    };
+  }
+
   function start(target) {
     if (!recognition) return false;
     if (listening) { stop(); return false; }
@@ -319,6 +395,7 @@ const Speech = (function () {
       'audio-capture': 'Mikrofon tidak ditemukan. Periksa perangkat input suara.',
       'network': 'Koneksi bermasalah. Pengenalan suara memerlukan internet.',
       'aborted': 'Rekaman dibatalkan.',
+      'start-failed': 'Tidak bisa memulai mikrofon. Coba lagi.',
       'language-not-supported': 'Bahasa Mandarin belum didukung di browser ini.'
     };
     return map[code] || ('Terjadi kesalahan: ' + code);
@@ -330,6 +407,7 @@ const Speech = (function () {
     isSupported: isSupported,
     isSecure: isSecure,
     init: init,
+    listenOnce: listenOnce,
     start: start,
     stop: stop,
     isListening: isListening,

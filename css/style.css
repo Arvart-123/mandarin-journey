@@ -1328,6 +1328,7 @@ img, svg { display: block; max-width: 100%; }
 }
 .feedback.ok { background: #eefaf3; border: 1px solid #c9e9d8; color: #1c5c40; }
 .feedback.no { background: var(--red-100); border: 1px solid #f5cdc7; color: #8f2c20; }
+.feedback.pending { background: var(--green-50); border: 1px solid #d5e6dd; color: var(--green-900); }
 .feedback b { display: block; margin-bottom: 3px; font-size: 14px; }
 
 @keyframes slideUp {
