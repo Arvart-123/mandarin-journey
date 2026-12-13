@@ -256,7 +256,7 @@ const MJAuth = (function () {
         method: 'GET',
         headers: headers(session.access_token)
       });
-      return (Array.isArray(rows) ? rows : []).map(function (r) {
+      return { rows: (Array.isArray(rows) ? rows : []).map(function (r) {
         const p = r.progress || {};
         return {
           id: r.id,
@@ -271,14 +271,14 @@ const MJAuth = (function () {
           quizzes: Array.isArray(p.quizHistory) ? p.quizHistory.length : 0,
           provider: 'supabase'
         };
-      });
+      }), partial: false };
     } catch (err) {
       // Tabel belum dibuat → pakai data akun dari sesi Auth saat ini.
       const me = currentUser();
       if (!me) throw err;
       const meta = (session.user && session.user.user_metadata) || {};
       const p = meta.progress || {};
-      return [{
+      return { rows: [{
         id: me.id,
         email: me.email,
         username: me.username,
@@ -290,7 +290,7 @@ const MJAuth = (function () {
         learned: Array.isArray(p.learned) ? p.learned.length : 0,
         quizzes: Array.isArray(p.quizHistory) ? p.quizHistory.length : 0,
         provider: 'supabase'
-      }];
+      }], partial: true };
     }
   }
 

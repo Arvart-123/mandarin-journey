@@ -114,6 +114,10 @@
       notice = '<div class="auth-note mb-16"><b>Mode lokal.</b> Daftar di bawah hanya berisi akun yang ' +
         'dibuat di browser ini. Untuk melihat semua pendaftar dari perangkat mana pun, aktifkan Supabase ' +
         'di <code>js/config.js</code>.</div>';
+    } else if (cache.partial) {
+      notice = '<div class="auth-note mb-16"><b>Daftar belum lengkap.</b> Tabel <code>profiles</code> belum ' +
+        'dibuat di Supabase, jadi panel hanya bisa menampilkan akun yang sedang login. Jalankan ' +
+        '<code>supabase/schema.sql</code> di SQL Editor agar semua pendaftar tampil di sini.</div>';
     }
 
     return notice +
@@ -133,9 +137,12 @@
 
   async function load() {
     cache.error = '';
+    cache.partial = false;
     try {
       if (MJAuth.isCloud()) {
-        cache.rows = await MJAuth.listCloudUsers();
+        const result = await MJAuth.listCloudUsers();
+        cache.rows = result.rows || result;
+        cache.partial = !!result.partial;
         cache.source = 'cloud';
       } else {
         cache.rows = MJAuth.listLocalUsers();
