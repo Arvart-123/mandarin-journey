@@ -83,7 +83,24 @@
         '<button class="btn btn-primary" type="submit" id="setupSave">Simpan &amp; muat ulang</button>' +
         '<button class="btn btn-ghost" type="button" id="setupClear">Hapus konfigurasi browser</button>' +
       '</div>' +
+      '<div id="setupSnippet"></div>' +
     '</form>';
+  }
+
+  function snippetHtml(url, key) {
+    const code = 'window.MJ_CONFIG = {\n' +
+      "  supabaseUrl: '" + url + "',\n" +
+      "  supabaseAnonKey: '" + key + "',\n" +
+      "  adminEmails: ['affan.radiansyah17@gmail.com']\n" +
+      '};';
+    return '<div class="setup-snippet">' +
+      '<div class="row gap-8 wrap mb-8" style="justify-content:space-between">' +
+        '<b style="font-size:13px">Tempel ini ke js/config.js agar berlaku untuk semua pengguna</b>' +
+        '<button class="btn btn-ghost btn-sm" type="button" id="setupCopy">Salin</button>' +
+      '</div>' +
+      '<pre id="setupCode">' + esc(code) + '</pre>' +
+      '<p class="tiny muted">Setelah ditempel, commit &amp; push ke GitHub. Semua pengunjung situs akan memakai database ini.</p>' +
+    '</div>';
   }
 
   function showError(msg) {
@@ -122,8 +139,27 @@
       if (!saveOverride(url.trim().replace(/\/+$/, ''), key.trim())) {
         return showError('Gagal menyimpan. Penyimpanan browser mungkin penuh atau diblokir.');
       }
-      showOk('Konfigurasi tersimpan. Memuat ulang…');
-      setTimeout(function () { location.reload(); }, 900);
+
+      const cleanUrl = url.trim().replace(/\/+$/, '');
+      const cleanKey = key.trim();
+      const host = document.getElementById('setupSnippet');
+      if (host) host.innerHTML = snippetHtml(cleanUrl, cleanKey);
+
+      const copy = document.getElementById('setupCopy');
+      if (copy) {
+        copy.addEventListener('click', function () {
+          const text = document.getElementById('setupCode').textContent;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+              copy.textContent = 'Tersalin ✓';
+            }).catch(function () { copy.textContent = 'Salin manual'; });
+          } else {
+            copy.textContent = 'Salin manual';
+          }
+        });
+      }
+
+      showOk('Konfigurasi tersimpan di browser ini. Salin blok di bawah ke js/config.js agar berlaku untuk semua pengguna.');
     });
 
     const clear = document.getElementById('setupClear');
