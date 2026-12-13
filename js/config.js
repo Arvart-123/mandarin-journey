@@ -6,11 +6,11 @@
    ========================================================= */
 
 window.MJ_CONFIG = {
-  // Contoh: 'https://abcdefghijklmnop.supabase.co'
-  supabaseUrl: '',
+  // Project Supabase: zwgwafseievvopsxubko
+  supabaseUrl: 'https://zwgwafseievvopsxubko.supabase.co',
 
-  // Kunci "anon public" dari Supabase → Project Settings → API
-  supabaseAnonKey: '',
+  // Publishable key (aman dipakai di browser — BUKAN secret key)
+  supabaseAnonKey: 'sb_publishable_oOAYxcjq5riJ4JH5BhtmWA_2b9n_WWj',
 
   // Email yang boleh membuka panel admin (#/admin).
   // Di mode cloud, email ini juga harus dimasukkan ke tabel `admins`

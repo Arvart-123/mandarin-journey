@@ -212,30 +212,52 @@ const MJAuth = (function () {
     });
   }
 
-  /* Daftar pendaftar dari Supabase (butuh kebijakan admin di schema.sql). */
+  /* Daftar pendaftar dari Supabase.
+     Memakai tabel `profiles` bila tersedia; jika belum dibuat,
+     fallback ke data akun yang dikembalikan Auth. */
   async function listCloudUsers() {
     if (!cloudReady || !session || !session.access_token) {
       throw new Error('Masuk dengan akun admin terlebih dahulu.');
     }
-    const rows = await request('/rest/v1/profiles?select=id,email,display_name,created_at,updated_at,progress&order=created_at.desc', {
-      method: 'GET',
-      headers: headers(session.access_token)
-    });
-    return (Array.isArray(rows) ? rows : []).map(function (r) {
-      const p = r.progress || {};
-      return {
-        id: r.id,
-        email: r.email || '',
-        name: r.display_name || (r.email || '').split('@')[0],
-        createdAt: r.created_at || null,
-        updatedAt: r.updated_at || null,
+    try {
+      const rows = await request('/rest/v1/profiles?select=id,email,display_name,created_at,updated_at,progress&order=created_at.desc', {
+        method: 'GET',
+        headers: headers(session.access_token)
+      });
+      return (Array.isArray(rows) ? rows : []).map(function (r) {
+        const p = r.progress || {};
+        return {
+          id: r.id,
+          email: r.email || '',
+          name: r.display_name || (r.email || '').split('@')[0],
+          createdAt: r.created_at || null,
+          updatedAt: r.updated_at || null,
+          points: typeof p.points === 'number' ? p.points : 0,
+          completed: Array.isArray(p.completed) ? p.completed.length : 0,
+          learned: Array.isArray(p.learned) ? p.learned.length : 0,
+          quizzes: Array.isArray(p.quizHistory) ? p.quizHistory.length : 0,
+          provider: 'supabase'
+        };
+      });
+    } catch (err) {
+      // Tabel belum dibuat → pakai data akun dari sesi Auth saat ini.
+      const me = currentUser();
+      if (!me) throw err;
+      const meta = (session.user && session.user.user_metadata) || {};
+      const p = meta.progress || {};
+      return [{
+        id: me.id,
+        email: me.email,
+        name: me.name,
+        createdAt: (session.user && session.user.created_at) || null,
+        updatedAt: (session.user && session.user.updated_at) || null,
         points: typeof p.points === 'number' ? p.points : 0,
         completed: Array.isArray(p.completed) ? p.completed.length : 0,
         learned: Array.isArray(p.learned) ? p.learned.length : 0,
         quizzes: Array.isArray(p.quizHistory) ? p.quizHistory.length : 0,
         provider: 'supabase'
-      };
-    });
+      }];
+    }
   }
 
   /* ---------------- Sinkronisasi progres ---------------- */
@@ -259,6 +281,20 @@ const MJAuth = (function () {
       const payload = pendingProgress;
       pendingProgress = null;
       if (!payload || !session || !session.access_token) return;
+
+      // Jalur utama: simpan ke user_metadata (selalu tersedia, tanpa perlu tabel).
+      request('/auth/v1/user', {
+        method: 'PUT',
+        headers: headers(session.access_token),
+        body: JSON.stringify({ data: { progress: payload } })
+      }).then(function (updated) {
+        if (updated && updated.user_metadata) {
+          session.user = Object.assign({}, session.user, updated);
+          writeJSON(SESSION_KEY, session);
+        }
+      }).catch(function () { /* offline */ });
+
+      // Jalur opsional: tabel profiles bila sudah dibuat (untuk panel admin).
       request('/rest/v1/profiles?on_conflict=id', {
         method: 'POST',
         headers: Object.assign(headers(session.access_token), {
@@ -271,12 +307,18 @@ const MJAuth = (function () {
           progress: payload,
           updated_at: new Date().toISOString()
         })
-      }).catch(function () { /* offline / RLS belum siap */ });
+      }).catch(function () { /* tabel belum dibuat */ });
     }, 1500);
   }
 
   async function fetchCloudProgress() {
     if (!cloudReady || !session || !session.access_token) return null;
+
+    // 1) Dari user_metadata (selalu ada).
+    const meta = (session.user && session.user.user_metadata) || {};
+    if (meta.progress && typeof meta.progress === 'object') return meta.progress;
+
+    // 2) Fallback ke tabel profiles bila tersedia.
     try {
       const rows = await request('/rest/v1/profiles?select=progress&id=eq.' + encodeURIComponent(session.user.id), {
         method: 'GET',
