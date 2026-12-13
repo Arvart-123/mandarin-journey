@@ -28,6 +28,44 @@
     match: 'Mencocokkan kosakata'
   };
 
+  /* Penjelasan mengapa sebuah opsi salah */
+  function optionHint(q, wrongOpt) {
+    if (!wrongOpt) return '';
+
+    if (q.type === 'pinyin') {
+      const target = q.hanzi ? (Speech.dictionary[q.hanzi] || '') : '';
+      const w = String(wrongOpt);
+      if (target) {
+        const tTone = w.split('').map(function (c) { return Speech.toneOf(c) || ''; }).join('');
+        const tPlain = Speech.stripTone(target);
+        const wPlain = Speech.stripTone(w);
+        if (wPlain === tPlain && w !== target) {
+          return 'Ejaan benar, tetapi tanda nadanya salah. Target "' + target + '" — perhatikan posisi dan jenis tanda nada.';
+        }
+        return 'Pinyin yang benar adalah "' + target + '". Opsi "' + w + '" mengubah bunyi atau nadanya.';
+      }
+      return 'Periksa kembali ejaan dan tanda nada pada "' + w + '".';
+    }
+
+    if (q.type === 'meaning') {
+      return '"' + wrongOpt + '" bukan arti dari ' + (q.hanzi || 'kata ini') + '. Arti yang tepat: ' + q.options[q.answer] + '.';
+    }
+
+    if (q.type === 'listen') {
+      return 'Audio membacakan ' + (q.audio || '') + ', bukan "' + wrongOpt + '".';
+    }
+
+    if (q.type === 'fill') {
+      return 'Kata "' + wrongOpt + '" tidak melengkapi pola kalimat ini. Pola yang benar membutuhkan "' + q.options[q.answer] + '".';
+    }
+
+    if (q.type === 'translate') {
+      return 'Terjemahan "' + wrongOpt + '" mengubah makna atau struktur kalimat. Yang tepat: ' + q.options[q.answer] + '.';
+    }
+
+    return '';
+  }
+
   function buildQuestions() {
     const pool = App.filterByLevel(QUIZ_BANK);
     const byType = {};
@@ -204,10 +242,28 @@
     if (answered) {
       const ok = session.answers[session.index] === q.answer;
       const answerText = q.type === 'order' ? q.answer : q.options[q.answer];
+      const chosenText = q.type === 'order' ? session.answers[session.index] : q.options[session.answers[session.index]];
+
+      let whyWrong = '';
+      if (!ok && q.type !== 'order') {
+        const wrongOpt = q.options[session.answers[session.index]];
+        const hint = optionHint(q, wrongOpt);
+        whyWrong = '<div class="why-wrong">' +
+          '<div class="why-row"><span class="why-tag bad">Jawabanmu</span><span class="why-val">' + esc(wrongOpt) + '</span></div>' +
+          (hint ? '<div class="why-note">' + esc(hint) + '</div>' : '') +
+          '<div class="why-row"><span class="why-tag good">Jawaban benar</span><span class="why-val">' + esc(answerText) + '</span></div>' +
+        '</div>';
+      } else if (!ok) {
+        whyWrong = '<div class="why-wrong">' +
+          '<div class="why-row"><span class="why-tag bad">Susunanmu</span><span class="why-val hanzi">' + esc(chosenText) + '</span></div>' +
+          '<div class="why-row"><span class="why-tag good">Susunan benar</span><span class="why-val hanzi">' + esc(answerText) + '</span></div>' +
+        '</div>';
+      }
+
       feedback = '<div class="feedback ' + (ok ? 'ok' : 'no') + '">' +
         '<b>' + (ok ? '✓ Jawaban benar' : '✕ Belum tepat') + '</b>' +
-        esc(q.explain) +
-        (!ok ? '<div class="mt-8 small">Jawaban benar: <b class="hanzi">' + esc(answerText) + '</b></div>' : '') +
+        '<div class="fb-explain">' + esc(q.explain) + '</div>' +
+        whyWrong +
       '</div>';
     }
 

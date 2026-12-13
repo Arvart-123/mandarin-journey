@@ -249,6 +249,84 @@ const App = (function () {
     window.speechSynthesis.speak(utter);
   }
 
+  /* ---------------- Urutan Gores ---------------- */
+  function openStrokeOrder(hanzi, pinyin, meaning) {
+    const chars = StrokeOrder.chars(hanzi);
+    if (!chars.length) {
+      toast('Tidak ada karakter Hanzi untuk ditampilkan.', 'err');
+      return;
+    }
+    if (!StrokeOrder.isAvailable()) {
+      toast('Modul urutan gores belum termuat.', 'err');
+      return;
+    }
+
+    const boxes = chars.map(function (c, i) {
+      return '<div class="stroke-item">' +
+        '<div class="stroke-canvas" id="strokeBox' + i + '" data-char="' + esc(c) + '"></div>' +
+        '<div class="stroke-actions">' +
+          '<button class="btn btn-ghost btn-sm" data-stroke-animate="' + i + '">▶ Animasi</button>' +
+          '<button class="btn btn-ghost btn-sm" data-stroke-quiz="' + i + '">✍️ Latihan</button>' +
+        '</div>' +
+        '<div class="stroke-count" id="strokeCount' + i + '"></div>' +
+      '</div>';
+    }).join('');
+
+    openModal(
+      '<div class="row gap-12 mb-16 wrap">' +
+        '<div><h3 style="font-size:18px">Urutan Gores</h3>' +
+        '<p class="small muted" style="margin:2px 0 0">' + esc(hanzi) + ' · ' + esc(pinyin) + ' · ' + esc(meaning) + '</p></div>' +
+        '<button class="icon-btn" data-close="1" style="margin-left:auto" aria-label="Tutup">✕</button>' +
+      '</div>' +
+      '<div class="stroke-grid">' + boxes + '</div>' +
+      '<p class="tiny muted mt-16">Klik <b>Animasi</b> untuk melihat urutan goresan, atau <b>Latihan</b> untuk menggambar sendiri — sistem akan memeriksa setiap goresan.</p>' +
+      '<div class="modal-actions mt-16"><button class="btn btn-primary btn-sm" data-close="1">Selesai</button></div>'
+    );
+
+    chars.forEach(function (c, i) {
+      const box = document.getElementById('strokeBox' + i);
+      if (!box) return;
+      StrokeOrder.render(box, c, { size: 132 });
+      StrokeOrder.loadCharData(c).then(function (data) {
+        const el = document.getElementById('strokeCount' + i);
+        if (el) el.textContent = data.strokes.length + ' goresan';
+      }).catch(function () {
+        const el = document.getElementById('strokeCount' + i);
+        if (el) el.textContent = 'data tidak tersedia';
+      });
+    });
+
+    document.querySelectorAll('[data-stroke-animate]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const i = parseInt(btn.getAttribute('data-stroke-animate'), 10);
+        StrokeOrder.animate(chars[i]);
+      });
+    });
+
+    document.querySelectorAll('[data-stroke-quiz]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const i = parseInt(btn.getAttribute('data-stroke-quiz'), 10);
+        const box = document.getElementById('strokeBox' + i);
+        if (box) box.classList.add('quiz-mode');
+        StrokeOrder.quiz(chars[i], {
+          onComplete: function (summary) {
+            if (box) box.classList.remove('quiz-mode');
+            if (summary && summary.totalMistakes === 0) {
+              toast('Sempurna! Semua goresan benar.', 'gold');
+              addPoints(3, 'Latihan urutan gores: ' + chars[i]);
+            } else {
+              toast('Selesai dengan ' + (summary ? summary.totalMistakes : 0) + ' kesalahan.', '');
+            }
+          },
+          onMistake: function () {
+            if (box) box.classList.add('mistake');
+            setTimeout(function () { if (box) box.classList.remove('mistake'); }, 400);
+          }
+        });
+      });
+    });
+  }
+
   /* ---------------- Toast & Modal ---------------- */
   function toast(message, type) {
     const wrap = document.getElementById('toastWrap');
@@ -327,10 +405,7 @@ const App = (function () {
   }
 
   function totalVocabCount() {
-    const set = {};
-    allMaterialVocab().forEach(function (v) { set[v.hanzi] = 1; });
-    VOCABULARY.forEach(function (v) { set[v.hanzi] = 1; });
-    return Object.keys(set).length;
+    return VOCABULARY.length;
   }
 
   function materialProgress() {
@@ -338,8 +413,8 @@ const App = (function () {
   }
 
   function isUnlocked(index) {
-    if (index === 0) return true;
-    return state.completed.indexOf(MATERIALS[index - 1].id) !== -1;
+    // Semua materi terbuka agar pengguna bebas belajar sesuai kebutuhan.
+    return index >= 0 && index < MATERIALS.length;
   }
 
   function nextMaterial() {
@@ -449,8 +524,18 @@ const App = (function () {
         return;
       }
 
-      const learnEl = e.target.closest('[data-learn]');
-      if (learnEl) {
+      const strokeEl = e.target.closest('[data-stroke]');
+      if (strokeEl) {
+        e.preventDefault();
+        openStrokeOrder(
+          strokeEl.getAttribute('data-stroke'),
+          strokeEl.getAttribute('data-stroke-pinyin') || '',
+          strokeEl.getAttribute('data-stroke-meaning') || ''
+        );
+        return;
+      }
+
+      const learnEl = e.target.closest('[data-learn]');      if (learnEl) {
         e.preventDefault();
         const h = learnEl.getAttribute('data-learn');
         const i = state.learned.indexOf(h);
@@ -571,11 +656,10 @@ const App = (function () {
 
       const recent = MATERIALS.slice(0, 5).map(function (m, i) {
         const isDone = state.completed.indexOf(m.id) !== -1;
-        const unlocked = isUnlocked(i);
-        return '<button class="mini-item" data-goto="material/' + m.id + '"' + (unlocked ? '' : ' disabled style="opacity:.55"') + '>' +
-          '<span class="mini-num ' + (isDone ? 'done' : unlocked ? '' : 'locked') + '">' + (isDone ? '✓' : m.order) + '</span>' +
+        return '<button class="mini-item" data-goto="material/' + m.id + '">' +
+          '<span class="mini-num ' + (isDone ? 'done' : '') + '">' + (isDone ? '✓' : m.order) + '</span>' +
           '<span class="mini-body"><b>' + esc(m.title) + '</b><span>' + esc(m.level) + ' · ' + m.minutes + ' menit</span></span>' +
-          '<span class="tiny muted">' + (isDone ? 'Selesai' : unlocked ? 'Buka' : '🔒') + '</span>' +
+          '<span class="tiny muted">' + (isDone ? 'Selesai' : 'Buka') + '</span>' +
         '</button>';
       }).join('');
 
@@ -669,7 +753,7 @@ const App = (function () {
           '<div class="card card-pad">' +
             '<h3 style="font-size:14px;margin-bottom:12px">Akses cepat</h3>' +
             '<div class="stack gap-8">' +
-              '<button class="mini-item" data-goto="vocabulary"><span class="mini-num">📖</span><span class="mini-body"><b>Kamus kosakata</b><span>' + vocabTotal + ' kata dalam 9 kategori</span></span></button>' +
+              '<button class="mini-item" data-goto="vocabulary"><span class="mini-num">📖</span><span class="mini-body"><b>Kamus kosakata</b><span>' + VOCABULARY.length + ' kata dalam 9 kategori</span></span></button>' +
               '<button class="mini-item" data-goto="pronunciation"><span class="mini-num">🎵</span><span class="mini-body"><b>Latihan pelafalan</b><span>Empat nada + nada netral</span></span></button>' +
               '<button class="mini-item" data-goto="conversation"><span class="mini-num">💬</span><span class="mini-body"><b>Percakapan</b><span>' + CONVERSATIONS.length + ' situasi sehari-hari</span></span></button>' +
               '<button class="mini-item" data-goto="progress"><span class="mini-num">📈</span><span class="mini-body"><b>Lihat progres</b><span>Statistik & riwayat belajar</span></span></button>' +
@@ -704,14 +788,12 @@ const App = (function () {
         const idx = MATERIALS.indexOf(m);
         const isDone = state.completed.indexOf(m.id) !== -1;
         const unlocked = isUnlocked(idx);
-        const cls = 'mat-card' + (isDone ? ' done' : '') + (unlocked ? '' : ' locked');
+        const cls = 'mat-card' + (isDone ? ' done' : '');
         const status = isDone
           ? '<span class="mat-status done">✓ Selesai</span>'
-          : unlocked
-            ? '<span class="mat-status open">Buka →</span>'
-            : '<span class="mat-status locked">🔒 Terkunci</span>';
+          : '<span class="mat-status open">Buka →</span>';
 
-        return '<button class="' + cls + '" data-goto="material/' + m.id + '"' + (unlocked ? '' : ' disabled') + '>' +
+        return '<button class="' + cls + '" data-goto="material/' + m.id + '">' +
           '<span class="mat-order">' + String(m.order).padStart(2, '0') + '</span>' +
           '<div class="mat-top">' +
             '<div class="mat-ico">' + m.icon + '</div>' +
@@ -734,7 +816,7 @@ const App = (function () {
       return '' +
       '<div class="page-head">' +
         '<h2>Materi Pembelajaran</h2>' +
-        '<p>Belajar berurutan: materi berikutnya terbuka setelah materi sebelumnya ditandai selesai. Tersedia ' + MATERIALS.length + ' materi dari Basic Mandarin sampai HSK 5.</p>' +
+        '<p>Semua ' + MATERIALS.length + ' materi terbuka — belajar sesuai kecepatanmu, dari Basic Mandarin sampai HSK 5. Tandai selesai untuk mencatat progres dan mendapat poin.</p>' +
       '</div>' +
 
       '<div class="mb-16">' + levelChipHtml() + '</div>' +
@@ -780,9 +862,9 @@ const App = (function () {
       const isDone = state.completed.indexOf(m.id) !== -1;
 
       if (!unlocked) {
-        return '<div class="empty-state"><div class="em">🔒</div><h3>Materi masih terkunci</h3>' +
-          '<p>Selesaikan materi sebelumnya terlebih dahulu: <b>' + esc(MATERIALS[idx - 1].title) + '</b>.</p>' +
-          '<button class="btn btn-primary btn-sm mt-16" data-goto="material/' + MATERIALS[idx - 1].id + '">Buka materi sebelumnya</button></div>';
+        return '<div class="empty-state"><div class="em">🔒</div><h3>Materi tidak tersedia</h3>' +
+          '<p>Materi ini tidak dapat dibuka.</p>' +
+          '<button class="btn btn-primary btn-sm mt-16" data-goto="materials">Kembali ke daftar materi</button></div>';
       }
 
       const sections = m.sections.map(function (s) {
@@ -805,6 +887,7 @@ const App = (function () {
           '</div>' +
           '<div class="vocab-actions">' +
             audioBtn(v.hanzi) +
+            '<button class="fav-btn" data-stroke="' + esc(v.hanzi) + '" data-stroke-pinyin="' + esc(v.pinyin) + '" data-stroke-meaning="' + esc(v.id) + '" title="Urutan gores">✍️</button>' +
             '<button class="fav-btn' + (fav ? ' on' : '') + '" data-fav="' + esc(v.hanzi) + '" title="Favorit">' + (fav ? '★' : '☆') + '</button>' +
             '<button class="fav-btn' + (learned ? ' on' : '') + '" data-learn="' + esc(v.hanzi) + '" title="Tandai sudah dihafal">' + (learned ? '✓' : '○') + '</button>' +
           '</div>' +
@@ -1005,6 +1088,7 @@ const App = (function () {
                   '<div class="vt-id">' + esc(v.id) + '</div>' +
                 '</div>' +
                 '<div class="vt-actions">' +
+                  '<button class="fav-btn" data-stroke="' + esc(v.hanzi) + '" data-stroke-pinyin="' + esc(v.pinyin) + '" data-stroke-meaning="' + esc(v.id) + '" title="Urutan gores">✍️</button>' +
                   '<button class="fav-btn' + (fav ? ' on' : '') + '" data-fav="' + esc(v.hanzi) + '" title="Favorit">' + (fav ? '★' : '☆') + '</button>' +
                   '<button class="fav-btn' + (learned ? ' on' : '') + '" data-learn="' + esc(v.hanzi) + '" title="Sudah dihafal">' + (learned ? '✓' : '○') + '</button>' +
                 '</div>' +
@@ -1015,6 +1099,7 @@ const App = (function () {
                 '<div>' + esc(v.example.id) + '</div>' +
               '</div>' +
               '<div class="row gap-8 wrap">' + audioBtn(v.hanzi, 'sm') +
+                '<button class="chip" style="height:28px;font-size:11.5px;padding:0 10px" data-stroke="' + esc(v.hanzi) + '" data-stroke-pinyin="' + esc(v.pinyin) + '" data-stroke-meaning="' + esc(v.id) + '">✍️ Gores</button>' +
                 '<span class="badge gray">' + esc(levelInfo(v.levelId).short) + '</span>' +
                 '<span class="tiny muted">' + esc((VOCAB_CATEGORIES.find(function (c) { return c.id === v.cat; }) || {}).name || '') + '</span>' +
               '</div>' +
@@ -1392,6 +1477,7 @@ const App = (function () {
     closeModal: closeModal,
     speak: speak,
     hasChineseVoice: hasChineseVoice,
+    openStrokeOrder: openStrokeOrder,
     ring: ring,
     audioBtn: audioBtn,
     progressBar: progressBar,

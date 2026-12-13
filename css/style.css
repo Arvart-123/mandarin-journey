@@ -1992,7 +1992,72 @@ img, svg { display: block; max-width: 100%; }
 .order-token.picked { background: var(--green-600); border-color: var(--green-600); color: #fff; }
 .order-token.used { opacity: .35; }
 
-/* ---------- 17. Print ---------- */@media print {
+/* ---------- 17. Stroke Order & Quiz Feedback ---------- */
+.stroke-grid {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 8px 0;
+}
+.stroke-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--green-50);
+  border: 1px solid #e4efe9;
+}
+.stroke-canvas {
+  border-radius: 10px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
+}
+.stroke-canvas.quiz-mode {
+  border-color: var(--gold-500);
+  box-shadow: 0 0 0 3px rgba(201, 162, 39, .16);
+}
+.stroke-canvas.mistake {
+  border-color: #e07a6e;
+  box-shadow: 0 0 0 3px rgba(192, 57, 43, .16);
+}
+.stroke-actions { display: flex; gap: 6px; }
+.stroke-actions .btn { height: 30px; padding: 0 10px; font-size: 11.5px; }
+.stroke-count { font-size: 11px; color: var(--ink-500); font-weight: 600; }
+
+.why-wrong {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(0, 0, 0, .12);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.why-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.why-tag {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 5px;
+  flex: 0 0 auto;
+}
+.why-tag.bad { background: rgba(192, 57, 43, .14); color: #8f2c20; }
+.why-tag.good { background: rgba(35, 133, 95, .16); color: #1c5c40; }
+.why-val { font-size: 13.5px; font-weight: 700; }
+.why-note {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-700);
+  padding-left: 2px;
+}
+.fb-explain { margin-bottom: 2px; }
+
+/* ---------- 18. Print ---------- */@media print {
   .sidebar, .topbar, .bottomnav, .toast-wrap { display: none !important; }
   .app { grid-template-columns: 1fr; }
   .content { max-width: none; padding: 0; }

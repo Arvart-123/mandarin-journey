@@ -35,6 +35,19 @@
     });
   }
 
+  /* --- Gabungkan kosakata tambahan --- */
+  if (typeof VOCABULARY_EXTRA !== 'undefined') {
+    const seen = {};
+    VOCABULARY.forEach(function (v) { seen[v.hanzi] = 1; });
+    VOCABULARY_EXTRA.forEach(function (v) {
+      if (!seen[v.hanzi]) {
+        v.levelId = normalizeLevel(v.level);
+        VOCABULARY.push(v);
+        seen[v.hanzi] = 1;
+      }
+    });
+  }
+
   /* --- Normalisasi level percakapan lama --- */
   CONVERSATIONS.forEach(function (c) {
     c.levelId = normalizeLevel(c.level);
@@ -43,6 +56,14 @@
   /* --- Gabungkan percakapan lanjutan --- */
   if (typeof CONVERSATIONS_ADVANCED !== 'undefined') {
     CONVERSATIONS_ADVANCED.forEach(function (c) {
+      c.levelId = normalizeLevel(c.level);
+      CONVERSATIONS.push(c);
+    });
+  }
+
+  /* --- Gabungkan percakapan tambahan --- */
+  if (typeof CONVERSATIONS_EXTRA !== 'undefined') {
+    CONVERSATIONS_EXTRA.forEach(function (c) {
       c.levelId = normalizeLevel(c.level);
       CONVERSATIONS.push(c);
     });
@@ -72,6 +93,15 @@
     QUIZ_BANK_ADVANCED.forEach(function (q) {
       q.levelId = normalizeLevel(q.level);
       QUIZ_BANK.push(q);
+    });
+  }
+
+  /* --- Gabungkan target latihan bicara --- */
+  if (typeof SPEECH_TARGETS_EXTRA !== 'undefined') {
+    const seen = {};
+    SPEECH_TARGETS.forEach(function (t) { seen[t.hanzi] = 1; });
+    SPEECH_TARGETS_EXTRA.forEach(function (t) {
+      if (!seen[t.hanzi]) { SPEECH_TARGETS.push(t); seen[t.hanzi] = 1; }
     });
   }
 

@@ -31,13 +31,18 @@ js/data-conversations-advanced.js 8 percakapan lanjutan
 js/data-quiz.js                   Bank soal dasar
 js/data-quiz-advanced.js          Bank soal lanjutan (HSK 2 – 5)
 js/data-pinyin.js                 Konsonan, vokal, pasangan sulit, aturan baca
+js/data-speech-targets.js         151 target latihan bicara (kata, frasa, kalimat)
+js/data-vocabulary-extra.js       84 kosakata tambahan
+js/data-conversations-extra.js    13 percakapan tambahan
 js/data-merge.js                  Penggabung + normalisasi level
+js/stroke-order.js                Urutan gores via HanziWriter
 js/speech.js                      Modul penilaian pelafalan (Web Speech API)
 js/script.js                      State, LocalStorage, audio, router, dashboard, materi, kosakata, pinyin, nada
 js/pages.js                       Quiz engine, percakapan, progres
 js/pages-levels.js                Halaman Level
 js/pages-speech.js                Halaman Latihan Bicara
 
+assets/vendor/hanzi-writer.min.js Library urutan gores (lokal, offline-ready)
 assets/favicon.svg                Ikon aplikasi
 .github/workflows/deploy.yml      Auto-deploy ke GitHub Pages
 ```
@@ -48,14 +53,24 @@ assets/favicon.svg                Ikon aplikasi
 |---|---|
 | **Dashboard** | Sapaan, progress ring, statistik, target harian, streak, materi terakhir, rekomendasi |
 | **Level** | 6 level (Basic, HSK 1–5) dengan statistik konten dan filter global |
-| **Materi** | 26 materi berurutan, terkunci sampai materi sebelumnya selesai |
-| **Kosakata** | 219 kata, pencarian, 9 kategori, filter level, favorit, tandai hafal |
+| **Materi** | 26 materi — **semua terbuka**, belajar sesuai kecepatan sendiri |
+| **Kosakata** | 303 kata, pencarian, 9 kategori, filter level, favorit, tandai hafal, **urutan gores** |
 | **Konsonan & Vokal** | 21 inisial, 29 final, 5 pasangan sulit, 7 aturan baca, 24 latihan baca |
 | **Nada** | 5 nada + grafik kontur, pasangan minimal, latihan mengenali nada |
-| **Latihan Bicara** | Rekam suara → penilaian akurasi per karakter, suku kata, konsonan, vokal |
-| **Quiz** | 150 soal, 8 tipe (termasuk susun kalimat & terjemahkan), pembahasan tiap soal |
-| **Percakapan** | 15 dialog dengan Hanzi, pinyin, terjemahan, audio per baris |
+| **Latihan Bicara** | 151 target — rekam suara → penilaian akurasi per karakter, suku kata, konsonan, vokal |
+| **Quiz** | 151 soal, 8 tipe, pembahasan + alasan mengapa jawaban salah |
+| **Percakapan** | 28 dialog dengan Hanzi, pinyin, terjemahan, audio per baris |
 | **Progres** | Progress per level & kategori, riwayat aktivitas, riwayat quiz, akurasi bicara |
+
+## Urutan gores (笔顺)
+
+Klik ikon **✍️** pada kartu kosakata atau tombol **✍️ Gores** di kamus untuk membuka modal urutan gores:
+
+- **▶ Animasi** — memperlihatkan urutan goresan satu per satu
+- **✍️ Latihan** — pengguna menggambar sendiri; setiap goresan diperiksa dan kesalahan ditandai
+- Jumlah goresan ditampilkan per karakter
+
+Data goresan diambil dari [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data) (data resmi berbasis Make Me a Hanzi). Library HanziWriter disimpan lokal di `assets/vendor/` sehingga aplikasi tetap berjalan offline; hanya data karakter yang diambil dari CDN saat pertama kali dibuka.
 
 ## Sistem level
 
