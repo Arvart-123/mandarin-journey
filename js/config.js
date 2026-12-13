@@ -16,6 +16,6 @@ window.MJ_CONFIG = {
   // Di mode cloud, email ini juga harus dimasukkan ke tabel `admins`
   // di Supabase (lihat supabase/schema.sql) agar bisa membaca data pendaftar.
   adminEmails: [
-    // 'email-anda@gmail.com'
+    'affan.radiansyah17@gmail.com'
   ]
 };
