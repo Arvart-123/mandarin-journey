@@ -106,10 +106,10 @@
 
   function loginForm() {
     return '<form class="auth-form" id="authForm" novalidate>' +
-      '<div class="field"><label for="authEmail">Email</label>' +
-        '<input id="authEmail" type="email" autocomplete="email" placeholder="nama@email.com" required></div>' +
+      '<div class="field"><label for="authUsername">Username</label>' +
+        '<input id="authUsername" type="text" autocomplete="username" placeholder="username kamu" required></div>' +
       '<div class="field"><label for="authPassword">Password</label>' +
-        '<input id="authPassword" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter" required></div>' +
+        '<input id="authPassword" type="password" autocomplete="current-password" placeholder="Password kamu" required></div>' +
       '<div class="auth-row">' +
         '<label class="auth-check"><input type="checkbox" id="authRemember" checked> Ingat saya</label>' +
         '<a class="auth-link" href="#/register">Belum punya akun?</a>' +
@@ -124,8 +124,9 @@
     return '<form class="auth-form" id="authForm" novalidate>' +
       '<div class="field"><label for="authName">Nama panggilan</label>' +
         '<input id="authName" type="text" autocomplete="nickname" maxlength="24" placeholder="Contoh: Andi" required></div>' +
-      '<div class="field"><label for="authEmail">Email</label>' +
-        '<input id="authEmail" type="email" autocomplete="email" placeholder="nama@email.com" required></div>' +
+      '<div class="field"><label for="authUsername">Username</label>' +
+        '<input id="authUsername" type="text" autocomplete="username" maxlength="20" placeholder="contoh: andi_99" required>' +
+        '<div class="auth-hint">3–20 karakter: huruf kecil, angka, titik, garis bawah, atau strip.</div></div>' +
       '<div class="field"><label for="authPassword">Password</label>' +
         '<input id="authPassword" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter" required>' +
         '<div class="auth-hint">Gunakan minimal 6 karakter agar akun lebih aman.</div></div>' +
@@ -148,13 +149,13 @@
           '<div class="auth-card">' +
             '<div class="row gap-8 wrap mb-16">' + statusBadge() + '</div>' +
             '<h2>Kamu sudah masuk</h2>' +
-            '<p>Akun <b>' + esc(user.email) + '</b> sedang aktif di perangkat ini.</p>' +
+            '<p>Akun <b>@' + esc(user.username || '') + '</b> sedang aktif di perangkat ini.</p>' +
             '<div class="card card-pad mb-16">' +
               '<div class="row gap-12">' +
                 '<span class="acct-av" style="width:42px;height:42px;flex-basis:42px;font-size:16px">' +
                   esc((user.name || 'P').charAt(0).toUpperCase()) + '</span>' +
                 '<div class="grow"><b>' + esc(user.name || 'Pelajar') + '</b>' +
-                '<div class="tiny muted">' + esc(user.email) + '</div></div>' +
+                '<div class="tiny muted">@' + esc(user.username || '') + '</div></div>' +
               '</div>' +
             '</div>' +
             '<div class="stack gap-8">' +
@@ -236,17 +237,19 @@
 
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
-      const email = (document.getElementById('authEmail') || {}).value || '';
+      const username = (document.getElementById('authUsername') || {}).value || '';
       const password = (document.getElementById('authPassword') || {}).value || '';
       const label = mode === 'login' ? 'Masuk' : 'Buat akun';
 
-      if (!MJAuth.isEmail(email)) return showError('Format email belum benar. Contoh: nama@email.com');
+      if (!MJAuth.isValidUsername(username)) {
+        return showError('Username 3–20 karakter, hanya huruf kecil, angka, titik, garis bawah, atau strip.');
+      }
       if (password.length < 6) return showError('Password minimal 6 karakter.');
 
       setBusy(true, label);
       try {
         if (mode === 'login') {
-          const user = await MJAuth.signIn(email, password);
+          const user = await MJAuth.signIn(username, password);
           setBusy(false, label);
           finishAuth(user, 'Berhasil masuk. Progres dimuat.');
         } else {
@@ -256,10 +259,10 @@
             setBusy(false, label);
             return showError('Konfirmasi password belum sama.');
           }
-          const result = await MJAuth.signUp(email, password, name);
+          const result = await MJAuth.signUp(username, password, name);
           setBusy(false, label);
           if (result.needsConfirm) {
-            showOk('Akun dibuat. Cek email untuk verifikasi, lalu masuk.');
+            showOk('Akun dibuat. Silakan masuk.');
             return;
           }
           finishAuth(result.user, 'Akun dibuat. Selamat belajar!');

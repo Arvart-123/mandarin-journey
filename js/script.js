@@ -498,11 +498,11 @@ const App = (function () {
 
     if (!box) return;
     if (user) {
-      const initial = (user.name || user.email || 'P').trim().charAt(0).toUpperCase();
+      const initial = (user.name || user.username || 'P').trim().charAt(0).toUpperCase();
       box.innerHTML = '<button class="acct" type="button" data-goto="progress">' +
         '<span class="acct-av">' + esc(initial) + '</span>' +
         '<span class="acct-body grow"><b>' + esc(user.name || 'Pelajar') + '</b>' +
-        '<span>' + esc(user.email || '') + '</span></span>' +
+        '<span>@' + esc(user.username || '') + '</span></span>' +
       '</button>';
     } else {
       box.innerHTML = '<button class="acct-cta" type="button" data-goto="login">' +

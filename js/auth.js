@@ -12,6 +12,10 @@ const MJAuth = (function () {
   const PROGRESS_PREFIX = 'mj-progress-';
   const CONFIG_OVERRIDE_KEY = 'mj-supabase-config';
 
+  /* Supabase Auth berbasis email, jadi username dipetakan ke email internal.
+     Pengguna hanya melihat dan mengetik username. */
+  const USERNAME_DOMAIN = '@mj.local';
+
   /* Konfigurasi dari js/config.js, ditimpa oleh nilai yang disimpan
      lewat halaman Setup Supabase (#/setup) di browser ini. */
   function resolveConfig() {
@@ -28,7 +32,7 @@ const MJAuth = (function () {
     return {
       supabaseUrl: url,
       supabaseAnonKey: key,
-      adminEmails: base.adminEmails || []
+      adminUsernames: base.adminUsernames || []
     };
   }
 
@@ -73,6 +77,27 @@ const MJAuth = (function () {
 
   function isEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizeEmail(email));
+  }
+
+  /* ---------------- Username ---------------- */
+  function normalizeUsername(username) {
+    return String(username || '').trim().toLowerCase();
+  }
+
+  function isValidUsername(username) {
+    return /^[a-z0-9._-]{3,20}$/.test(normalizeUsername(username));
+  }
+
+  /* Username → email internal untuk Supabase Auth. */
+  function usernameToEmail(username) {
+    return normalizeUsername(username) + USERNAME_DOMAIN;
+  }
+
+  /* Email internal → username untuk ditampilkan. */
+  function emailToUsername(email) {
+    const mail = normalizeEmail(email);
+    if (mail.endsWith(USERNAME_DOMAIN)) return mail.slice(0, -USERNAME_DOMAIN.length);
+    return mail.split('@')[0];
   }
 
   function randomSalt() {
@@ -151,6 +176,9 @@ const MJAuth = (function () {
       return 'Format email belum benar.';
     }
     if (lower.indexOf('rate limit') !== -1 || lower.indexOf('too many requests') !== -1) {
+      if (code === 'over_email_send_rate_limit' || lower.indexOf('email rate limit') !== -1) {
+        return 'Batas pengiriman email Supabase tercapai. Admin perlu mematikan "Confirm email" di Supabase → Authentication → Providers → Email, lalu coba lagi.';
+      }
       return 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.';
     }
     if (lower.indexOf('failed to fetch') !== -1 || lower.indexOf('networkerror') !== -1) {
@@ -173,10 +201,13 @@ const MJAuth = (function () {
 
   function currentUser() {
     if (!session || !session.user) return null;
+    const meta = session.user.user_metadata || {};
+    const username = meta.username || emailToUsername(session.user.email);
     return {
       id: session.user.id,
       email: session.user.email,
-      name: (session.user.user_metadata && session.user.user_metadata.display_name) || session.user.email.split('@')[0],
+      username: username,
+      name: meta.display_name || username,
       provider: session.provider || (cloudReady ? 'supabase' : 'local'),
       cloud: !!session.cloud
     };
@@ -185,25 +216,26 @@ const MJAuth = (function () {
   function isCloud() { return cloudReady; }
 
   /* ---------------- Admin ---------------- */
-  function adminEmails() {
-    const list = Array.isArray(cfg.adminEmails) ? cfg.adminEmails : [];
-    return list.map(normalizeEmail).filter(Boolean);
+  function adminUsernames() {
+    const list = Array.isArray(cfg.adminUsernames) ? cfg.adminUsernames : [];
+    return list.map(normalizeUsername).filter(Boolean);
   }
 
   function isAdmin() {
     const user = currentUser();
     if (!user) return false;
-    return adminEmails().indexOf(normalizeEmail(user.email)) !== -1;
+    return adminUsernames().indexOf(normalizeUsername(user.username)) !== -1;
   }
 
   /* Daftar akun terdaftar di browser ini (mode lokal). */
   function listLocalUsers() {
     const users = readJSON(LOCAL_USERS_KEY, {});
-    return Object.keys(users).map(function (email) {
-      const u = users[email] || {};
+    return Object.keys(users).map(function (username) {
+      const u = users[username] || {};
       return {
-        email: email,
-        name: u.name || email.split('@')[0],
+        username: username,
+        email: usernameToEmail(username),
+        name: u.name || username,
         createdAt: u.createdAt || null,
         provider: 'local'
       };
@@ -229,6 +261,7 @@ const MJAuth = (function () {
         return {
           id: r.id,
           email: r.email || '',
+            username: emailToUsername(r.email || ''),
           name: r.display_name || (r.email || '').split('@')[0],
           createdAt: r.created_at || null,
           updatedAt: r.updated_at || null,
@@ -248,6 +281,7 @@ const MJAuth = (function () {
       return [{
         id: me.id,
         email: me.email,
+        username: me.username,
         name: me.name,
         createdAt: (session.user && session.user.created_at) || null,
         updatedAt: (session.user && session.user.updated_at) || null,
@@ -330,11 +364,13 @@ const MJAuth = (function () {
   }
 
   /* ---------------- Register ---------------- */
-  async function signUp(email, password, displayName) {
-    const mail = normalizeEmail(email);
-    const name = String(displayName || '').trim() || mail.split('@')[0];
+  async function signUp(username, password, displayName) {
+    const user = normalizeUsername(username);
+    const name = String(displayName || '').trim() || user;
 
-    if (!isEmail(mail)) throw new Error('Format email belum benar.');
+    if (!isValidUsername(user)) {
+      throw new Error('Username 3–20 karakter, hanya huruf kecil, angka, titik, garis bawah, atau strip.');
+    }
     if (String(password || '').length < 6) throw new Error('Password minimal 6 karakter.');
 
     if (cloudReady) {
@@ -342,9 +378,9 @@ const MJAuth = (function () {
         method: 'POST',
         headers: headers(),
         body: JSON.stringify({
-          email: mail,
+          email: usernameToEmail(user),
           password: password,
-          data: { display_name: name }
+          data: { display_name: name, username: user }
         })
       });
 
@@ -360,21 +396,25 @@ const MJAuth = (function () {
         return { user: currentUser(), needsConfirm: false };
       }
 
-      // Supabase meminta konfirmasi email
-      return { user: { email: mail, name: name }, needsConfirm: true };
+      // Supabase meminta konfirmasi (tidak berlaku untuk email internal)
+      return { user: { username: user, name: name }, needsConfirm: true };
     }
 
     // ---- Mode lokal ----
     const users = readJSON(LOCAL_USERS_KEY, {});
-    if (users[mail]) throw new Error('Email ini sudah terdaftar. Silakan masuk.');
+    if (users[user]) throw new Error('Username ini sudah dipakai. Pilih yang lain.');
 
     const salt = randomSalt();
     const hash = await hashPassword(password, salt);
-    users[mail] = { name: name, salt: salt, hash: hash, createdAt: new Date().toISOString() };
+    users[user] = { name: name, salt: salt, hash: hash, createdAt: new Date().toISOString() };
     writeJSON(LOCAL_USERS_KEY, users);
 
     saveSession({
-      user: { id: 'local-' + mail, email: mail, user_metadata: { display_name: name } },
+      user: {
+        id: 'local-' + user,
+        email: usernameToEmail(user),
+        user_metadata: { display_name: name, username: user }
+      },
       cloud: false,
       provider: 'local'
     });
@@ -383,16 +423,16 @@ const MJAuth = (function () {
   }
 
   /* ---------------- Login ---------------- */
-  async function signIn(email, password) {
-    const mail = normalizeEmail(email);
-    if (!isEmail(mail)) throw new Error('Format email belum benar.');
+  async function signIn(username, password) {
+    const user = normalizeUsername(username);
+    if (!isValidUsername(user)) throw new Error('Username tidak valid.');
     if (!password) throw new Error('Password belum diisi.');
 
     if (cloudReady) {
       const data = await request('/auth/v1/token?grant_type=password', {
         method: 'POST',
         headers: headers(),
-        body: JSON.stringify({ email: mail, password: password })
+        body: JSON.stringify({ email: usernameToEmail(user), password: password })
       });
 
       saveSession({
@@ -409,14 +449,18 @@ const MJAuth = (function () {
 
     // ---- Mode lokal ----
     const users = readJSON(LOCAL_USERS_KEY, {});
-    const record = users[mail];
-    if (!record) throw new Error('Akun tidak ditemukan. Daftar terlebih dahulu.');
+    const record = users[user];
+    if (!record) throw new Error('Username tidak ditemukan. Daftar terlebih dahulu.');
 
     const hash = await hashPassword(password, record.salt);
     if (hash !== record.hash) throw new Error('Password salah. Coba lagi.');
 
     saveSession({
-      user: { id: 'local-' + mail, email: mail, user_metadata: { display_name: record.name } },
+      user: {
+        id: 'local-' + user,
+        email: usernameToEmail(user),
+        user_metadata: { display_name: record.name, username: user }
+      },
       cloud: false,
       provider: 'local'
     });
@@ -482,8 +526,12 @@ const MJAuth = (function () {
     saveProgress: saveProgress,
     fetchCloudProgress: fetchCloudProgress,
     isEmail: isEmail,
+    isValidUsername: isValidUsername,
+    normalizeUsername: normalizeUsername,
+    usernameToEmail: usernameToEmail,
+    emailToUsername: emailToUsername,
     isAdmin: isAdmin,
-    adminEmails: adminEmails,
+    adminUsernames: adminUsernames,
     listLocalUsers: listLocalUsers,
     listCloudUsers: listCloudUsers
   };

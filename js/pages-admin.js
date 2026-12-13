@@ -27,7 +27,7 @@
   function gateHtml() {
     const user = MJAuth.currentUser();
     const cloud = MJAuth.isCloud();
-    const admins = MJAuth.adminEmails();
+    const admins = MJAuth.adminUsernames();
 
     if (!user) {
       return '<section class="auth-required card">' +
@@ -47,7 +47,7 @@
         '<div class="auth-required-icon" aria-hidden="true">⚙️</div>' +
         '<span class="eyebrow">Area admin</span>' +
         '<h2>Admin belum dikonfigurasi</h2>' +
-        '<p>Tambahkan email Anda ke <code>adminEmails</code> di <code>js/config.js</code>' +
+        '<p>Tambahkan username Anda ke <code>adminUsernames</code> di <code>js/config.js</code>' +
         (cloud ? ', lalu masukkan juga ke tabel <code>admins</code> di Supabase.' : '.') + '</p>' +
         '<div class="auth-required-actions">' +
           '<button class="btn btn-ghost" type="button" data-goto="dashboard">Kembali</button>' +
@@ -59,7 +59,7 @@
       '<div class="auth-required-icon" aria-hidden="true">🚫</div>' +
       '<span class="eyebrow">Area admin</span>' +
       '<h2>Akses ditolak</h2>' +
-      '<p>Akun <b>' + esc(user.email) + '</b> tidak terdaftar sebagai admin.</p>' +
+      '<p>Akun <b>@' + esc(user.username || '') + '</b> tidak terdaftar sebagai admin.</p>' +
       '<div class="auth-required-actions">' +
         '<button class="btn btn-ghost" type="button" data-goto="dashboard">Kembali ke dashboard</button>' +
       '</div>' +
@@ -77,7 +77,7 @@
       return '<tr>' +
         '<td class="admin-num">' + (i + 1) + '</td>' +
         '<td><b>' + esc(r.name || '—') + '</b></td>' +
-        '<td class="admin-email">' + esc(r.email || '—') + '</td>' +
+        '<td class="admin-email">@' + esc(r.username || '—') + '</td>' +
         '<td>' + esc(formatDate(r.createdAt)) + '</td>' +
         '<td class="admin-num">' + (r.points || 0) + '</td>' +
         '<td class="admin-num">' + (r.completed || 0) + '</td>' +
@@ -89,7 +89,7 @@
     return '<div class="card admin-table-wrap">' +
       '<table class="admin-table">' +
         '<thead><tr>' +
-          '<th>#</th><th>Nama</th><th>Email</th><th>Terdaftar</th>' +
+          '<th>#</th><th>Nama</th><th>Username</th><th>Terdaftar</th>' +
           '<th>Poin</th><th>Materi</th><th>Kosakata</th><th>Quiz</th>' +
         '</tr></thead>' +
         '<tbody>' + body + '</tbody>' +

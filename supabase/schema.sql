@@ -79,18 +79,20 @@ create trigger profiles_touch_updated_at
 
 -- Tabel daftar admin. Hanya bisa diisi lewat SQL Editor (bukan dari browser).
 create table if not exists public.admins (
-  email text primary key,
+  username text primary key,
   created_at timestamptz default now()
 );
 
 alter table public.admins enable row level security;
 
--- Pengguna yang login boleh mengecek apakah emailnya ada di daftar admin.
--- Ini hanya mengembalikan baris miliknya sendiri, bukan seluruh daftar admin.
+-- Pengguna yang login boleh mengecek apakah username-nya ada di daftar admin.
+-- Username diambil dari user_metadata (diisi saat pendaftaran).
 drop policy if exists "admins_select_self" on public.admins;
 create policy "admins_select_self"
   on public.admins for select
-  using (lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+  using (
+    lower(username) = lower(coalesce(auth.jwt() -> 'user_metadata' ->> 'username', ''))
+  );
 
 -- Admin boleh membaca SEMUA baris profiles (untuk panel admin).
 drop policy if exists "profiles_select_admin" on public.profiles;
@@ -99,16 +101,16 @@ create policy "profiles_select_admin"
   using (
     exists (
       select 1 from public.admins a
-      where lower(a.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+      where lower(a.username) = lower(coalesce(auth.jwt() -> 'user_metadata' ->> 'username', ''))
     )
   );
 
 -- =========================================================
--- LANGKAH WAJIB: daftarkan email admin Anda
--- Ganti dengan email yang Anda pakai untuk login, lalu jalankan:
+-- LANGKAH WAJIB: daftarkan username admin Anda
+-- Ganti dengan username yang Anda pakai untuk login, lalu jalankan:
 --
---   insert into public.admins (email) values ('email-anda@gmail.com')
---   on conflict (email) do nothing;
+--   insert into public.admins (username) values ('affan')
+--   on conflict (username) do nothing;
 --
--- Email yang sama juga harus ditulis di `adminEmails` pada js/config.js.
+-- Username yang sama juga harus ditulis di `adminUsernames` pada js/config.js.
 -- =========================================================
