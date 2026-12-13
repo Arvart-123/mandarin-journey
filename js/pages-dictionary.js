@@ -463,7 +463,7 @@
           : c === info.phonetic ? 'fonetik' : '';
         return '<button class="comp-chip" data-char-detail="' + esc(c) + '">' +
           '<span class="comp-hz">' + esc(c) + '</span>' +
-          '<span class="comp-def">' + esc(ce ? ce.definitions : (ci ? ci.definition : '—')) + '</span>' +
+          '<span class="comp-def">' + esc(ce ? ce.definitions : '—') + '</span>' +
           (role ? '<span class="comp-role">' + role + '</span>' : '') +
           (cr ? '<span class="comp-rad">radikal ' + esc(cr.radical) + ' · ' + esc(cr.meaning) + '</span>' : '') +
         '</button>';
@@ -485,7 +485,7 @@
             '<div class="char-hero-pinyin">' + esc(info.pinyin || '—') + '</div>' +
             '<div class="char-hero-def">' + esc(meaningId || info.definition || 'Definisi belum tersedia') + '</div>' +
             (meaningId && info.definition
-              ? '<div class="tiny muted">Arti harfiah: ' + esc(info.definition) + '</div>' : '') +
+              ? '<div class="tiny muted">Arti harfiah (Inggris): ' + esc(info.definition) + '</div>' : '') +
             (rad ? '<div class="badge">Radikal ' + rad.number + ' · ' + esc(rad.radical) +
               ' · ' + esc(rad.meaning) + '</div>' : '') +
             '<div class="row gap-8 mt-16 wrap">' +
@@ -615,6 +615,9 @@
         '<h3>Memuat radikal…</h3></div></div>';
     },
     after: function () {
+      // Selalu mulai dari tampilan default saat halaman dibuka kembali.
+      radFilter = { q: '', strokes: 'all', category: 'all' };
+
       MJDict.ensureLoaded().then(function () {
         const cats = {};
         MJDict.radicals.forEach(function (r) { cats[r.category] = (cats[r.category] || 0) + 1; });
@@ -638,10 +641,14 @@
             }).join('');
           category.disabled = false;
         }
-        if (search) search.disabled = false;
+        if (search) {
+          search.value = '';
+          search.disabled = false;
+        }
 
         const lookup = document.getElementById('charLookup');
         if (lookup) {
+          lookup.value = '';
           lookup.addEventListener('input', function () {
             const v = lookup.value.trim();
             if (v && MJDict.isHanzi(v)) App.go('character/' + encodeURIComponent(v.charAt(0)));
@@ -729,9 +736,11 @@
             ' (' + chars.length + ')</h3>' +
           (chars.length
             ? '<div class="char-grid">' + chars.map(function (c) {
+                const entry = MJDict.getEntry(c.character);
+                const meaning = entry ? entry.definitions : '';
                 return '<button class="char-tile" data-char-detail="' + esc(c.character) + '">' +
                   '<span class="char-tile-hz">' + esc(c.character) + '</span>' +
-                  '<span class="char-tile-def">' + esc((c.definition || '').slice(0, 24)) + '</span>' +
+                  '<span class="char-tile-def">' + esc(meaning ? meaning.slice(0, 28) : '—') + '</span>' +
                 '</button>';
               }).join('') + '</div>'
             : '<p class="small muted">Belum ada karakter yang tercatat untuk radikal ini.</p>') +
