@@ -112,7 +112,25 @@ Alternatif gratis lain: **Firebase Authentication** (Spark plan) atau **GitHub O
 - Laporan **Dashboard** dan **Progres** hanya ditampilkan setelah pengguna masuk. Tamu yang membuka URL tersebut langsung melihat ajakan masuk/daftar; menu laporan dan angka streak/poin disembunyikan.
 - Materi dan latihan tetap tersedia untuk tamu; progres pribadi baru ditampilkan setelah autentikasi.
 
-## Urutan gores (ç¬”é¡º)
+## Sumber konten & metodologi level
+
+Dokumentasi lengkap asal-usul konten (materi, kosakata, percakapan, kuis, pinyin, urutan gores) dan dasar penentuan level Basic–HSK 5 tersedia di [`LAPORAN-SUMBER-KONTEN.txt`](LAPORAN-SUMBER-KONTEN.txt).
+
+Ringkasnya:
+
+- Acuan level: **daftar kosakata resmi HSK 2.0 (Hanban)** dengan jumlah kumulatif 150 / 300 / 600 / 1.200 / 2.500 kata.
+- Acuan pinyin: **汉语拼音方案 (1958)** — 21 inisial, 29 final, aturan penempatan nada.
+- Verifikasi hanzi/pinyin/arti: **CC-CEDICT**, **MDBG**, **Pleco**.
+- Data goresan: **Make Me a Hanzi** via **hanzi-writer-data** (Arphic Public License).
+- Teks materi, contoh kalimat, dialog, dan soal kuis ditulis sendiri — bukan kutipan buku berbayar.
+
+Jumlah konten dapat diverifikasi ulang kapan saja:
+
+```powershell
+node tools/verify-content.js
+```
+
+## Urutan gores (笔顺)
 
 Klik ikon **âœï¸** pada kartu kosakata atau tombol **âœï¸ Gores** di kamus untuk membuka modal urutan gores:
 

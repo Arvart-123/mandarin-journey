@@ -1,0 +1,461 @@
+================================================================================
+LAPORAN SUMBER KONTEN & METODOLOGI PENENTUAN LEVEL
+Proyek: Mandarin Journey (https://arvart-123.github.io/mandarin-journey/)
+Disusun: 13 Desember 2026
+================================================================================
+
+Dokumen ini menjelaskan asal-usul seluruh konten pembelajaran di dalam website
+Mandarin Journey: materi, kosakata, percakapan, bank soal kuis, latihan
+pelafalan, data pinyin, dan data urutan gores. Dokumen ini juga menjelaskan
+dasar penentuan sebuah materi/kosakata masuk ke level Basic, HSK 1, HSK 2,
+HSK 3, HSK 4, atau HSK 5.
+
+--------------------------------------------------------------------------------
+BAGIAN 1 — PERNYATAAN TRANSPARANSI (BACA DULU)
+--------------------------------------------------------------------------------
+
+1.1 Status konten
+Konten linguistik di aplikasi ini TIDAK disalin langsung (copy-paste) dari
+satu buku teks berbayar tertentu. Konten disusun ulang (ditulis ulang) dengan
+mengikuti standar-standar berikut:
+
+  a. Daftar kosakata resmi HSK 2.0 (Hanban / 国家汉办) sebagai acuan level.
+  b. Standar 汉语拼音方案 (Hanyu Pinyin Fang'an, 1958) untuk sistem ejaan pinyin.
+  c. Sistem empat nada + nada netral standar Mandarin Putonghua.
+  d. Pola tata bahasa yang lazim ada di silabus HSK level terkait.
+  e. Data goresan Hanzi dari proyek terbuka Make Me a Hanzi / hanzi-writer-data.
+
+1.2 Yang perlu Anda ketahui saat mempertanggungjawabkan
+  - Kalimat contoh, penjelasan, dan dialog ditulis sendiri (original), bukan
+    dikutip dari buku. Karena itu tidak ada masalah hak cipta atas teks.
+  - Urutan kata, pinyin, dan arti mengikuti kaidah baku, sehingga dapat
+    diverifikasi silang dengan kamus mana pun (mis. Pleco, MDBG, CC-CEDICT).
+  - Penentuan level mengikuti jumlah kosakata kumulatif HSK 2.0 (lihat
+    Bagian 4). Ini adalah standar yang paling banyak dipakai di Indonesia
+    dan diakui oleh Hanban/Chinese Testing International (CTI).
+  - Keterbatasan: konten belum melalui review penutur asli (native speaker)
+    secara menyeluruh. Untuk keperluan formal/akademik, disarankan validasi
+    akhir oleh guru Mandarin bersertifikat.
+
+1.3 Rekomendasi kalimat pertanggungjawaban
+"Konten disusun mengikuti daftar kosakata resmi HSK 2.0 (Hanban) dan standar
+pinyin 汉语拼音方案. Kalimat dan penjelasan ditulis sendiri, bukan dikutip dari
+buku berbayar. Data goresan karakter memakai dataset terbuka Make Me a Hanzi."
+
+--------------------------------------------------------------------------------
+BAGIAN 2 — RINGKASAN JUMLAH KONTEN (TERVERIFIKASI DARI KODE)
+--------------------------------------------------------------------------------
+
+Angka di bawah dihitung langsung dari file data aplikasi setelah proses
+penggabungan (merge), bukan estimasi.
+
+  Materi pembelajaran .............. 26 materi
+  Kosakata (kamus) ................. 303 entri, 9 kategori
+  Percakapan ....................... 28 dialog
+  Bank soal kuis ................... 151 soal, 7 tipe soal
+  Target latihan bicara ............ 151 target (kata/frasa/kalimat)
+  Inisial pinyin ................... 21 (dalam 6 kelompok artikulasi)
+  Final pinyin ..................... 29 (dalam 4 kelompok)
+  Pasangan konsonan sulit .......... 5
+  Aturan baca pinyin ............... 7
+  Latihan baca pinyin .............. 24
+  Latihan mengenali nada ........... 4 set x 4 nada = 16 item
+  Set mencocokkan kosakata ......... 4 set x 5 pasang = 20 pasang
+
+Semua angka di atas dapat diverifikasi ulang dengan menjalankan:
+  node tools/verify-content.js
+
+--------------------------------------------------------------------------------
+BAGIAN 3 — SUMBER PER JENIS KONTEN
+--------------------------------------------------------------------------------
+
+3.1 MATERI PEMBELAJARAN (26 materi)
+File: js/data-materials.js (12 materi dasar)
+      js/data-materials-advanced.js (14 materi lanjutan)
+
+Sumber penyusunan:
+  - Struktur kurikulum mengikuti urutan pedagogis umum pengajaran Mandarin
+    untuk penutur asing: pengenalan bahasa -> pinyin -> nada -> salam ->
+    angka/waktu -> keluarga -> warna -> makanan -> aktivitas -> kalimat ->
+    tata bahasa -> ringkasan HSK 1 -> level lanjutan.
+  - Isi tata bahasa per level mengacu pada silabus HSK 2.0 (Hanban), yaitu
+    daftar pola gramatikal yang diujikan pada tiap level.
+  - Penjelasan dan contoh kalimat ditulis sendiri dengan bahasa Indonesia
+    tingkat pemula.
+
+Daftar lengkap materi beserta level dan jumlah kosakata internal:
+
+  No  Judul materi                          Level    Kata
+  --  ------------------------------------  -------  ----
+   1  Pengenalan Bahasa Mandarin            Basic      7
+   2  Pengenalan Pinyin                     Basic      6
+   3  Empat Nada dan Nada Netral            Basic      9
+   4  Salam dan Perkenalan                  HSK 1     12
+   5  Angka dan Waktu                       HSK 1     12
+   6  Keluarga                              HSK 1     12
+   7  Warna                                 HSK 1      9
+   8  Makanan dan Minuman                   HSK 1     10
+   9  Aktivitas Sehari-hari                 HSK 1     10
+  10  Kalimat Dasar                         HSK 1     12
+  11  Tata Bahasa Dasar                     HSK 1     11
+  12  Materi HSK 1                          HSK 1     12
+  13  Rutinitas dan Kebiasaan               HSK 2     12
+  14  Belanja dan Negosiasi Harga           HSK 2     12
+  15  Cuaca dan Musim                       HSK 2     12
+  16  Perjalanan dan Transportasi           HSK 2     12
+  17  Menceritakan Pengalaman               HSK 3     12
+  18  Struktur 把 dan 被                    HSK 3     12
+  19  Perbandingan Lanjutan                 HSK 3     10
+  20  Kesehatan dan Tubuh                   HSK 3     12
+  21  Pekerjaan dan Karier                  HSK 4     12
+  22  Menyampaikan Pendapat                 HSK 4     12
+  23  Teknologi dan Media                   HSK 4     12
+  24  Budaya dan Tradisi                    HSK 5     12
+  25  Berita dan Masyarakat                 HSK 5     12
+  26  Idiom dan Ungkapan (成语)              HSK 5     12
+
+3.2 KOSAKATA (303 entri, 9 kategori)
+File: js/data-vocabulary.js (139 entri dasar)
+      js/data-vocabulary-advanced.js (80 entri lanjutan)
+      js/data-vocabulary-extra.js (84 entri tambahan, setelah deduplikasi)
+
+Sumber:
+  - Pemilihan kata mengikuti daftar kosakata resmi HSK 2.0 per level.
+  - Hanzi, pinyin bernada, dan arti Indonesia mengikuti kamus baku
+    (CC-CEDICT, MDBG, Pleco) sebagai rujukan verifikasi.
+  - Contoh kalimat ditulis sendiri, menggunakan pola yang sesuai level kata.
+
+Sebaran per kategori:
+  Salam ................ 26
+  Keluarga ............. 16
+  Angka ................ 24
+  Warna ................ 12
+  Makanan .............. 21
+  Hewan ................ 14
+  Tempat ............... 25
+  Kata kerja ........... 90
+  Kata sifat ........... 75
+  ---------------------------
+  Total ................ 303
+
+Sebaran per level:
+  Basic ................ 171
+  HSK 1 ................ 30
+  HSK 2 ................ 24
+  HSK 3 ................ 25
+  HSK 4 ................ 20
+  HSK 5 ................ 33
+
+Catatan: jumlah kosakata per level di aplikasi BELUM memenuhi target resmi
+HSK (lihat Bagian 4). Aplikasi menyajikan sampel representatif per level,
+bukan seluruh daftar kata resmi. Ini penting disebutkan jika ditanya.
+
+3.3 PERCAKAPAN (28 dialog)
+File: js/data-conversations.js (7 dialog dasar)
+      js/data-conversations-advanced.js (8 dialog lanjutan)
+      js/data-conversations-extra.js (13 dialog tambahan)
+
+Sumber:
+  - Skenario diambil dari situasi komunikatif yang tercantum dalam silabus
+    HSK 2.0 (fungsi bahasa: memperkenalkan diri, berbelanja, memesan makanan,
+    menanyakan arah, dan seterusnya).
+  - Dialog ditulis sendiri, dengan struktur: Hanzi, pinyin bernada, dan
+    terjemahan Indonesia per baris.
+
+Sebaran per level:
+  Basic ................ 3
+  HSK 1 ................ 9
+  HSK 2 ................ 4
+  HSK 3 ................ 4
+  HSK 4 ................ 4
+  HSK 5 ................ 4
+
+3.4 BANK SOAL KUIS (151 soal, 7 tipe)
+File: js/data-quiz.js (bank dasar)
+      js/data-quiz-advanced.js (bank lanjutan HSK 2-5)
+
+Sumber:
+  - Soal dibuat sendiri (original), tidak diambil dari kertas ujian HSK resmi.
+  - Materi yang diujikan mengikuti kosakata dan pola tata bahasa level terkait.
+  - Tipe soal mengikuti format umum tes bahasa: pilihan ganda, tebak arti,
+    tebak pinyin, melengkapi kalimat, menyusun kalimat, menerjemahkan, dan
+    latihan mendengarkan.
+
+Sebaran per tipe:
+  meaning (tebak arti Hanzi) ......... 36
+  fill (lengkapi kalimat) ............ 30
+  mc (pilihan ganda) ................. 28
+  pinyin (tebak pinyin) .............. 24
+  listen (latihan mendengarkan) ...... 21
+  order (susun kalimat) .............. 8
+  translate (terjemahkan) ............ 4
+
+Sebaran per level:
+  Basic ................ 17
+  HSK 1 ................ 28
+  HSK 2 ................ 28
+  HSK 3 ................ 26
+  HSK 4 ................ 26
+  HSK 5 ................ 26
+
+Catatan: soal level Basic dan HSK 1 yang tidak memiliki field level secara
+eksplisit di file sumber, levelnya diinferensikan otomatis dari kosakata yang
+dipakai (lihat js/data-merge.js, fungsi inferQuizLevel).
+
+3.5 LATIHAN BICARA (151 target)
+File: js/data-speech-targets.js
+
+Sumber:
+  - Target berupa kata, frasa, dan kalimat yang diambil dari kosakata dan pola
+    kalimat level terkait.
+  - Penilaian akurasi memakai Web Speech API (SpeechRecognition, locale zh-CN)
+    yang disediakan browser, lalu dibandingkan dengan target memakai
+    algoritma Levenshtein serta pemetaan inisial/final pinyin.
+
+Sebaran per tipe:
+  kata ................ 92
+  kalimat ............. 34
+  frasa ............... 25
+
+Sebaran per level:
+  Basic ................ 45
+  HSK 1 ................ 27
+  HSK 2 ................ 21
+  HSK 3 ................ 19
+  HSK 4 ................ 18
+  HSK 5 ................ 21
+
+3.6 KONSONAN, VOKAL, DAN ATURAN BACA
+File: js/data-pinyin.js
+
+Sumber:
+  - 汉语拼音方案 (Hanyu Pinyin Fang'an), standar resmi Republik Rakyat Tiongkok
+    tahun 1958, untuk daftar 21 inisial dan 29 final.
+  - Pengelompokan artikulasi (bibir, ujung lidah, belakang lidah, depan lidah,
+    retroflex, dental) mengikuti deskripsi fonetik standar Mandarin.
+  - Aturan penulisan (ü menjadi u setelah j/q/x/y, penempatan tanda nada,
+    singkatan iu/ui/un) mengikuti kaidah baku pinyin.
+
+3.7 NADA
+File: js/data-pinyin.js (TONE_TRAINING), js/script.js (halaman Nada)
+
+Sumber:
+  - Sistem empat nada + nada netral standar Putonghua.
+  - Kontur nada: nada 1 (55, datar tinggi), nada 2 (35, naik), nada 3 (214,
+    turun-naik), nada 4 (51, turun tajam), nada netral (ringan/pendek).
+  - Pasangan minimal (ma, tang, shi, yi) dipilih karena maknanya berubah
+    sesuai nada, sehingga cocok untuk latihan diskriminasi nada.
+
+3.8 URUTAN GORES HANZI
+File: js/stroke-order.js, assets/vendor/hanzi-writer.min.js
+
+Sumber:
+  - Library: HanziWriter (https://hanziwriter.org), lisensi terbuka.
+  - Data goresan: hanzi-writer-data (https://github.com/chanind/hanzi-writer-data),
+    yang diturunkan dari proyek Make Me a Hanzi
+    (https://github.com/skishore/makemeahanzi).
+  - Lisensi data: Arphic Public License (turunan dari data font Arphic).
+  - Data diambil dari CDN jsDelivr saat karakter pertama kali dibuka:
+    https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0/
+
+3.9 AUDIO PELAFALAN
+Sumber:
+  - Web Speech API (speechSynthesis) bawaan browser, dengan locale zh-CN.
+  - Tidak memakai rekaman audio pihak ketiga, sehingga bebas masalah lisensi.
+  - Kualitas suara bergantung pada paket suara Mandarin yang terpasang di
+    perangkat pengguna.
+
+3.10 DATABASE AKUN
+Sumber:
+  - Supabase (https://supabase.com) — Postgres + Auth, tier gratis.
+  - Skema: supabase/schema.sql (tabel profiles + Row Level Security).
+  - Fallback tanpa konfigurasi: LocalStorage browser.
+
+--------------------------------------------------------------------------------
+BAGIAN 4 — DASAR PENENTUAN LEVEL (PALING PENTING)
+--------------------------------------------------------------------------------
+
+4.1 Standar yang dipakai: HSK 2.0
+Aplikasi memakai HSK 2.0 (diterbitkan Hanban / 国家汉办, digunakan sejak 2010)
+karena standar inilah yang paling dikenal di Indonesia dan masih dipakai
+banyak lembaga kursus.
+
+Jumlah kosakata kumulatif HSK 2.0:
+
+  Level    Kata baru    Kumulatif    Dipakai di aplikasi (vocabTarget)
+  -------  -----------  -----------  --------------------------------
+  HSK 1         150          150      150
+  HSK 2         150          300      300
+  HSK 3         300          600      600
+  HSK 4         600        1.200      1.200
+  HSK 5       1.300        2.500      2.500
+  HSK 6       2.500        5.000      (tidak dipakai)
+
+Angka 150 / 300 / 600 / 1.200 / 2.500 di file js/data-levels.js (field
+vocabTarget) diambil langsung dari tabel kumulatif HSK 2.0 di atas.
+
+4.2 Kriteria penempatan konten ke level
+Sebuah materi/kosakata/percakapan/soal ditempatkan pada level tertentu jika
+memenuhi salah satu atau beberapa kriteria berikut:
+
+  a. Kata tersebut tercantum dalam daftar kosakata resmi HSK pada level itu.
+  b. Pola tata bahasa yang dipakai adalah pola yang diujikan pada level itu
+     (mis. 把 dan 被 pada HSK 3; 不但…而且 pada HSK 4; 成语 pada HSK 5).
+  c. Fungsi komunikatifnya sesuai silabus level tersebut (mis. berbelanja dan
+     cuaca pada HSK 2; menyampaikan pendapat pada HSK 4).
+  d. Panjang dan kompleksitas kalimat sesuai level (HSK 1: kalimat pendek
+     sederhana; HSK 5: kalimat majemuk dan ungkapan idiomatik).
+
+4.3 Pemetaan pola tata bahasa per level (dari js/data-levels.js)
+
+  Basic Mandarin
+    Pola S + P + O, kata tanya dasar, 是 / 有 / 在.
+    Fokus: fondasi bunyi (pinyin, nada) dan kosakata konkret sehari-hari.
+
+  HSK 1
+    Partikel 吗, 的, 了; kata bantu bilangan; 很 + kata sifat.
+    Fokus: 150 kata untuk kebutuhan dasar.
+
+  HSK 2
+    过 (pengalaman), 比 (perbandingan), 因为…所以, 正在, 得 (complement).
+    Fokus: 300 kata, komunikasi sederhana tentang rutinitas, belanja, cuaca.
+
+  HSK 3
+    把, 被, 越来越, 除了…以外, 如果…就.
+    Fokus: 600 kata, situasi sehari-hari dan menceritakan pengalaman.
+
+  HSK 4
+    不但…而且, 即使…也, 无论…都, 连…都, 趋向补语.
+    Fokus: 1.200 kata, membahas topik luas dan menyampaikan pendapat.
+
+  HSK 5
+    成语, 书面语, kalimat pasif kompleks,假设与让步.
+    Fokus: 2.500 kata, membaca artikel, menonton film, berpidato.
+
+4.4 Cara teknis penentuan level di kode
+File: js/data-levels.js dan js/data-merge.js
+
+  - Setiap entri data punya field `level` (mis. 'HSK 2' atau 'Dasar').
+  - Fungsi normalizeLevel() mengubah label menjadi id baku:
+    'Dasar'/'Basic'/'Pemula' -> 'basic'; 'HSK 1'..'HSK 5' -> 'hsk1'..'hsk5'.
+  - Kosakata lama yang belum punya field level dipetakan lewat
+    VOCAB_LEVEL_MAP (daftar kata HSK 1 dan HSK 2), sisanya default 'basic'.
+  - Soal lama yang belum punya level diinferensikan dari kosakata yang dipakai
+    (inferQuizLevel), fallback ke 'hsk1'.
+  - Filter level di UI memakai field `levelId` hasil normalisasi tersebut.
+
+4.5 Penting: perbedaan HSK 2.0 vs HSK 3.0
+Jika ditanya "apakah ini sesuai standar HSK terbaru?", jawabannya:
+
+  - Aplikasi memakai HSK 2.0 (6 level, 150/300/600/1200/2500/5000 kata).
+  - HSK 3.0 (2021, 《国际中文教育中文水平等级标准》) memakai 3 band + 7-9,
+    dengan jumlah kata berbeda (level 1 = 500 kata, dan seterusnya).
+  - Jadi aplikasi SESUAI standar HSK 2.0, bukan HSK 3.0. Ini pilihan sadar
+    karena HSK 2.0 lebih familiar bagi pembelajar Indonesia dan masih dipakai
+    banyak lembaga.
+
+4.6 Keterbatasan yang harus jujur disebutkan
+  - Jumlah kosakata di aplikasi (303) jauh di bawah total HSK 2.0 (2.500).
+    Aplikasi menyajikan SAMPEL per level, bukan daftar lengkap.
+  - Belum ada validasi menyeluruh oleh penutur asli.
+  - Beberapa kata bisa masuk lebih dari satu level tergantung konteks; aplikasi
+    memilih satu level utama agar UI tetap sederhana.
+
+--------------------------------------------------------------------------------
+BAGIAN 5 — DAFTAR REFERENSI EKSTERNAL
+--------------------------------------------------------------------------------
+
+5.1 Standar resmi & silabus
+  [1] 国家汉办 / Hanban. 《新汉语水平考试大纲 HSK 1-6》 (HSK 2.0 Syllabus).
+      Acuan: daftar kosakata dan pola tata bahasa per level.
+  [2] 中华人民共和国教育部. 《国际中文教育中文水平等级标准》 (2021) — HSK 3.0.
+      Acuan pembanding, bukan acuan utama aplikasi.
+  [3] 《汉语拼音方案》 (Hanyu Pinyin Fang'an), 1958.
+      Acuan: 21 inisial, 29 final, aturan penulisan dan penempatan nada.
+  [4] Chinese Testing International (CTI) — https://www.chinesetest.cn
+      Informasi resmi ujian HSK.
+
+5.2 Kamus & verifikasi linguistik
+  [5] CC-CEDICT — https://cc-cedict.org
+      Kamus Mandarin-Inggris terbuka (CC BY-SA 4.0), dipakai untuk verifikasi
+      hanzi, pinyin, dan arti.
+  [6] MDBG Chinese Dictionary — https://www.mdbg.net
+      Verifikasi pinyin dan definisi.
+  [7] Pleco Chinese Dictionary — https://www.pleco.com
+      Rujukan umum pembelajar; dipakai sebagai pembanding.
+
+5.3 Data karakter & goresan
+  [8] Make Me a Hanzi — https://github.com/skishore/makemeahanzi
+      Dataset terbuka: data goresan, radikal, dan dekomposisi karakter.
+  [9] hanzi-writer-data — https://github.com/chanind/hanzi-writer-data
+      Data goresan siap pakai untuk HanziWriter.
+  [10] HanziWriter — https://hanziwriter.org
+      Library animasi dan latihan urutan gores.
+  [11] Lisensi data: Arphic Public License
+      https://ftp.gnu.org/non-gnu/chinese-fonts-truetype/LICENSE
+
+5.4 Teknologi pendukung
+  [12] MDN Web Docs — Web Speech API
+      https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API
+      Acuan implementasi speechSynthesis dan SpeechRecognition.
+  [13] Supabase Documentation — https://supabase.com/docs
+      Acuan autentikasi dan Row Level Security.
+  [14] Google Fonts — Noto Sans SC
+      https://fonts.google.com/noto/specimen/Noto+Sans+SC
+      Font untuk karakter Hanzi.
+
+--------------------------------------------------------------------------------
+BAGIAN 6 — CARA MEMVERIFIKASI SENDIRI
+--------------------------------------------------------------------------------
+
+6.1 Verifikasi jumlah konten
+Jalankan di folder proyek (butuh Node.js):
+
+  node tools/verify-content.js
+
+Skrip ini membaca file data yang sama dengan yang dimuat index.html, lalu
+mencetak jumlah materi, kosakata, dialog, soal, target bicara, dan data pinyin
+beserta sebarannya per level. Angka yang keluar harus sama dengan Bagian 2.
+
+Contoh keluaran yang benar:
+
+  "materials": 26,
+  "vocabulary": 303,
+  "conversations": 28,
+  "quiz": 151,
+  "speech": 151,
+  "pinyinInitials": 21,
+  "pinyinFinals": 29
+
+6.2 Verifikasi level sebuah kata
+  1. Buka https://www.chinesetest.cn atau daftar kosakata HSK 2.0.
+  2. Cari hanzi kata tersebut.
+  3. Cocokkan dengan field `level` di file js/data-vocabulary*.js.
+
+6.3 Verifikasi pinyin dan arti
+  1. Buka https://www.mdbg.net atau https://cc-cedict.org.
+  2. Masukkan hanzi, bandingkan pinyin bernada dan definisinya.
+
+6.4 Verifikasi urutan gores
+  1. Buka https://hanziwriter.org/demo.html.
+  2. Masukkan karakter yang sama, bandingkan animasi goresan.
+
+--------------------------------------------------------------------------------
+BAGIAN 7 — RINGKASAN SATU PARAGRAF (UNTUK DIJAWAB SAAT DITANYA)
+--------------------------------------------------------------------------------
+
+"Seluruh konten Mandarin Journey disusun mengikuti standar HSK 2.0 yang
+diterbitkan Hanban, dengan sistem pinyin mengikuti 汉语拼音方案 1958. Penentuan
+level memakai jumlah kosakata kumulatif resmi HSK (150/300/600/1.200/2.500)
+serta pola tata bahasa yang diujikan pada tiap level. Teks materi, contoh
+kalimat, dialog, dan soal kuis ditulis sendiri dan tidak dikutip dari buku
+berbayar, sehingga bebas masalah hak cipta. Verifikasi hanzi, pinyin, dan arti
+mengacu pada kamus terbuka CC-CEDICT dan MDBG. Data urutan gores memakai
+dataset terbuka Make Me a Hanzi melalui library HanziWriter dengan lisensi
+Arphic Public License. Aplikasi menyajikan sampel representatif per level,
+bukan seluruh daftar kata resmi HSK, dan disarankan validasi akhir oleh guru
+Mandarin bersertifikat untuk keperluan formal."
+
+================================================================================
+AKHIR DOKUMEN
+================================================================================
