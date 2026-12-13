@@ -211,12 +211,16 @@ const MJDict = (function () {
 
     // 5) Cari di definisi Indonesia
     if (results.length < limit) {
-      const needle = q;
+      const escapedNeedle = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const meaningPattern = new RegExp(
+        '(?:^|[|;])\\s*(?:\\([^)]*\\)\\s*)*' + escapedNeedle + '\\s*(?=$|[|;])',
+        'i'
+      );
       for (let i = 0; i < DICT.length && results.length < limit * 3; i++) {
         const row = DICT[i];
         if (seen.has(i)) continue;
-        const defs = String(row[6] || '').toLowerCase();
-        if (defs.indexOf(needle) !== -1) {
+        // Match whole glosses, not incidental mentions inside longer definitions.
+        if (meaningPattern.test(String(row[6] || ''))) {
           seen.add(i);
           results.push({
             index: i,
