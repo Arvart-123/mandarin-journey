@@ -409,7 +409,7 @@ img, svg { display: block; max-width: 100%; }
 
 /* --- Bottom nav (mobile) --- */
 .bottomnav {
-  display: none;
+  display: none !important;
   position: fixed;
   bottom: 0; left: 0; right: 0;
   z-index: 45;
@@ -1746,11 +1746,11 @@ img, svg { display: block; max-width: 100%; }
   .app.sidebar-open .sidebar-scrim { display: block; }
   .sidebar-collapse { display: none; }
 
-  .bottomnav { display: block; }
-  .content { padding-bottom: calc(var(--bottomnav-h) + 34px); }
+  .bottomnav { display: none; }
+  .content { padding-bottom: 34px; }
   .hero-grid { grid-template-columns: 1fr; }
   .hero-ring { justify-self: start; }
-  .toast-wrap { bottom: calc(var(--bottomnav-h) + 18px); }
+  .toast-wrap { bottom: 18px; }
 }
 
 @media (max-width: 640px) {
@@ -1764,7 +1764,7 @@ img, svg { display: block; max-width: 100%; }
   .icon-btn { width: 34px; height: 34px; }
   .auth-cta { height: 34px; padding: 0 12px; font-size: 12.5px; }
 
-  .content { padding: 16px 14px calc(var(--bottomnav-h) + 28px); }
+  .content { padding: 16px 14px 28px; }
   .hero { padding: 20px; border-radius: var(--radius); }
   .hero::after { font-size: 150px; bottom: -40px; }
   .hero-actions { flex-direction: column; align-items: stretch; }
