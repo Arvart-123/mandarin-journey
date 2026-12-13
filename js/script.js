@@ -1353,7 +1353,7 @@ const App = (function () {
     if (attempt.status === 'listening') {
       return '<div class="feedback pending initial-practice-feedback" aria-live="polite">' +
         '<b>🎤 Mendengarkan…</b>Ucapkan contoh ' + esc(it.pinyin) + ' (' + esc(it.id) +
-        '). Maksimal 3 detik; perekaman berhenti setelah jeda singkat.' +
+        '). Maksimal 2 detik; perekaman berhenti setelah jeda singkat.' +
         (attempt.interim ? '<div class="heard-box mt-8">' + esc(attempt.interim) + '</div>' : '') +
       '</div>';
     }
