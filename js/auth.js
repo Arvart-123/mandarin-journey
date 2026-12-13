@@ -120,13 +120,46 @@ const MJAuth = (function () {
       try { data = JSON.parse(text); } catch (e) { data = { message: text }; }
     }
     if (!res.ok) {
-      const msg = (data && (data.error_description || data.msg || data.message || data.error)) || ('Permintaan gagal (' + res.status + ')');
-      const err = new Error(msg);
+      const raw = (data && (data.error_description || data.msg || data.message || data.error)) || ('Permintaan gagal (' + res.status + ')');
+      const err = new Error(translateError(raw, data));
       err.status = res.status;
       err.code = data && (data.error_code || data.code);
       throw err;
     }
     return data;
+  }
+
+  /* Terjemahkan pesan error Supabase yang umum ke bahasa Indonesia. */
+  function translateError(raw, data) {
+    const msg = String(raw || '');
+    const code = String((data && (data.error_code || data.code)) || '');
+    const lower = msg.toLowerCase();
+
+    if (code === 'invalid_credentials' || lower.indexOf('invalid login credentials') !== -1) {
+      return 'Email atau password salah. Periksa kembali lalu coba lagi.';
+    }
+    if (code === 'user_already_exists' || lower.indexOf('already registered') !== -1) {
+      return 'Email ini sudah terdaftar. Silakan masuk.';
+    }
+    if (code === 'email_not_confirmed' || lower.indexOf('email not confirmed') !== -1) {
+      return 'Email belum diverifikasi. Cek kotak masuk lalu klik tautan konfirmasi.';
+    }
+    if (lower.indexOf('password should be at least') !== -1) {
+      return 'Password terlalu pendek. Gunakan minimal 6 karakter.';
+    }
+    if (lower.indexOf('unable to validate email') !== -1 || lower.indexOf('invalid email') !== -1) {
+      return 'Format email belum benar.';
+    }
+    if (lower.indexOf('rate limit') !== -1 || lower.indexOf('too many requests') !== -1) {
+      return 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.';
+    }
+    if (lower.indexOf('failed to fetch') !== -1 || lower.indexOf('networkerror') !== -1) {
+      return 'Tidak dapat menghubungi server. Periksa koneksi internet Anda.';
+    }
+    if (lower.indexOf('jwt') !== -1 || lower.indexOf('invalid api key') !== -1) {
+      return 'Kunci Supabase tidak valid. Periksa kembali URL dan anon key di halaman Setup.';
+    }
+    return msg;
   }
 
   function saveSession(next) {

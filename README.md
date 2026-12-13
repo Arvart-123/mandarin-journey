@@ -158,8 +158,17 @@ Alternatif tanpa panel: buka **Supabase → Authentication → Users** untuk daf
 
 > Panel admin hanya membaca data. Penulisan tetap dibatasi Row Level Security, dan kunci `service_role` tidak pernah dipakai di browser.
 
-## Sumber konten & metodologi level
+### Menguji alur cloud tanpa project Supabase
 
+Tersedia server tiruan untuk memverifikasi signup, login, sinkronisasi progres, dan panel admin:
+
+```powershell
+node tools/mock-supabase.js
+```
+
+Lalu buka **Setup Supabase** dan isi URL `http://localhost:54321` dengan anon key `mock-anon-key-for-local-testing-only`. Server ini hanya untuk pengujian lokal — data hilang saat proses dihentikan.
+
+## Sumber konten & metodologi level
 Dokumentasi lengkap asal-usul konten (materi, kosakata, percakapan, kuis, pinyin, urutan gores) dan dasar penentuan level Basic–HSK 5 tersedia di [`LAPORAN-SUMBER-KONTEN.txt`](LAPORAN-SUMBER-KONTEN.txt).
 
 Ringkasnya:
