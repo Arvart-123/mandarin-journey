@@ -87,6 +87,9 @@
   function resultCard(entry, query) {
     const fav = inList(FAV_KEY, entry.simplified);
     const nature = natureLabel(entry.nature);
+    const definitions = String(entry.definitions || '').split(' | ');
+    const visibleDefinitions = definitions.slice(0, 3).join(' | ');
+    const remainingDefinitions = definitions.length - 3;
     return '<article class="dict-card" data-dict-entry="' + esc(entry.simplified) + '">' +
       '<div class="dict-main">' +
         '<div class="dict-hanzi">' + highlight(entry.simplified, query) + '</div>' +
@@ -94,7 +97,9 @@
           '<div class="dict-pinyin">' + esc(entry.pinyin) + '</div>' +
           (entry.traditional && entry.traditional !== entry.simplified
             ? '<div class="dict-trad">Tradisional: ' + esc(entry.traditional) + '</div>' : '') +
-          '<div class="dict-def">' + highlight(entry.definitions, query) + '</div>' +
+          '<div class="dict-def">' + highlight(visibleDefinitions, query) + '</div>' +
+          (remainingDefinitions > 0
+            ? '<div class="dict-more-defs">+' + remainingDefinitions + ' arti lainnya · lihat Detail</div>' : '') +
           (nature ? '<div class="dict-nature">' + esc(nature) + '</div>' : '') +
         '</div>' +
       '</div>' +

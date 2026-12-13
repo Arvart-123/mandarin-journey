@@ -2584,6 +2584,7 @@ img, svg { display: block; max-width: 100%; }
 .dict-pinyin { font-size: 14px; font-weight: 700; color: var(--green-600); }
 .dict-trad { font-size: 11.5px; color: var(--ink-400); }
 .dict-def { font-size: 13.5px; color: var(--ink-700); margin-top: 2px; }
+.dict-more-defs { font-size: 11px; color: var(--ink-400); margin-top: 2px; }
 .dict-nature { font-size: 11px; color: var(--ink-400); font-style: italic; }
 .dict-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
 .dict-fav.on { color: var(--gold-500); border-color: var(--gold-400); background: var(--gold-100); }
