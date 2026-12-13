@@ -121,12 +121,14 @@ Catatan keamanan: kunci `anon` memang dirancang untuk dipakai di browser. Keaman
 Alternatif gratis lain: **Firebase Authentication** (Spark plan) atau **GitHub OAuth** lewat Supabase. Supabase dipilih karena menyediakan Postgres + Auth dalam satu layanan gratis.
 
 ### Alur akun
-- Register → akun dibuat → progres lokal yang ada langsung dihubungkan ke akun.
-- Login → progres akun dimuat dan digabung dengan progres perangkat.
-- Setiap perubahan state (materi selesai, poin, favorit, quiz) otomatis disimpan ke akun (debounce 1,5 detik).
+- Register → pengguna membuat **username** + password (tanpa email). Username dipetakan ke email internal `username@mj.local` agar Supabase Auth tetap bekerja.
+- Login → cukup username + password.
+- Setiap perubahan state (materi selesai, poin, favorit, quiz) otomatis disimpan ke cloud (debounce 1,5 detik).
 - Logout lewat tombol **Keluar** di topbar atau sidebar.
 - Laporan **Dashboard** dan **Progres** hanya ditampilkan setelah pengguna masuk. Tamu yang membuka URL tersebut langsung melihat ajakan masuk/daftar; menu laporan dan angka streak/poin disembunyikan.
 - Materi dan latihan tetap tersedia untuk tamu; progres pribadi baru ditampilkan setelah autentikasi.
+
+**Aturan username:** 3–20 karakter, hanya huruf kecil, angka, titik (`.`), garis bawah (`_`), atau strip (`-`).
 
 ### Melihat pengguna yang sudah mendaftar
 
@@ -139,17 +141,17 @@ Buka **`#/admin`** (menu **🛡️ Panel Admin** muncul di sidebar setelah login
 
 Cara mengaktifkan admin:
 
-1. Isi `adminEmails` di [`js/config.js`](js/config.js) dengan email akun Anda (saat ini sudah diisi `affan.radiansyah17@gmail.com`):
+1. Isi `adminUsernames` di [`js/config.js`](js/config.js) dengan username akun Anda (saat ini sudah diisi `affan`):
 
 ```js
-adminEmails: ['affan.radiansyah17@gmail.com']
+adminUsernames: ['affan']
 ```
 
 2. Jika memakai Supabase, jalankan sekali di **SQL Editor**:
 
 ```sql
-insert into public.admins (email) values ('affan.radiansyah17@gmail.com')
-on conflict (email) do nothing;
+insert into public.admins (username) values ('affan')
+on conflict (username) do nothing;
 ```
 
 3. Daftar/masuk dengan email tersebut, lalu buka **Panel Admin**.
