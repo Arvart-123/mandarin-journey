@@ -69,6 +69,7 @@ const App = (function () {
   }
 
   let state = defaultState();
+  let saveHook = null;
 
   function load() {
     let raw = null;
@@ -93,6 +94,9 @@ const App = (function () {
 
   function save() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* storage penuh / diblokir */ }
+    if (saveHook) {
+      try { saveHook(state); } catch (e) { /* abaikan */ }
+    }
   }
 
   function resetDailyIfNeeded() {
@@ -447,6 +451,121 @@ const App = (function () {
     if (st) st.textContent = displayStreak();
     if (side) side.textContent = displayStreak() + ' hari';
     if (av) av.textContent = (state.profile.name || 'P').trim().charAt(0).toUpperCase() || 'P';
+    updateAccountUI();
+  }
+
+  /* ---------------- Akun ---------------- */
+  function authUser() {
+    return (typeof MJAuth !== 'undefined' && MJAuth.currentUser) ? MJAuth.currentUser() : null;
+  }
+
+  function updateAccountUI() {
+    const user = authUser();
+    const cta = document.getElementById('btnAuthCta');
+    const box = document.getElementById('sideAccount');
+    const navLogin = document.getElementById('navLogin');
+    const navRegister = document.getElementById('navRegister');
+    const navLogout = document.getElementById('navLogout');
+
+    if (navLogin) navLogin.classList.toggle('hidden', !!user);
+    if (navRegister) navRegister.classList.toggle('hidden', !!user);
+    if (navLogout) navLogout.classList.toggle('hidden', !user);
+
+    if (cta) {
+      if (user) {
+        cta.textContent = 'Keluar';
+        cta.setAttribute('data-auth-action', 'logout');
+        cta.removeAttribute('data-goto');
+      } else {
+        cta.textContent = 'Masuk';
+        cta.setAttribute('data-goto', 'login');
+        cta.removeAttribute('data-auth-action');
+      }
+    }
+
+    if (!box) return;
+    if (user) {
+      const initial = (user.name || user.email || 'P').trim().charAt(0).toUpperCase();
+      box.innerHTML = '<button class="acct" type="button" data-goto="progress">' +
+        '<span class="acct-av">' + esc(initial) + '</span>' +
+        '<span class="acct-body grow"><b>' + esc(user.name || 'Pelajar') + '</b>' +
+        '<span>' + esc(user.email || '') + '</span></span>' +
+      '</button>';
+    } else {
+      box.innerHTML = '<button class="acct-cta" type="button" data-goto="login">' +
+        '<span>👤</span><span>Masuk / Daftar</span></button>';
+    }
+  }
+
+  async function doLogout() {
+    if (typeof MJAuth === 'undefined') return;
+    if (typeof MJAuthPages !== 'undefined' && MJAuthPages.persistProgress) MJAuthPages.persistProgress();
+    await MJAuth.signOut();
+    updateChrome();
+    closeModal();
+    go('dashboard');
+    render();
+    toast('Kamu sudah keluar dari akun');
+  }
+
+  /* ---------------- Sidebar ---------------- */
+  const SIDEBAR_KEY = 'mj-sidebar-hidden';
+
+  function isMobileNav() {
+    return window.matchMedia('(max-width: 900px)').matches;
+  }
+
+  function setSidebarHidden(hidden) {
+    const app = document.querySelector('.app');
+    if (!app) return;
+    app.classList.toggle('sidebar-hidden', hidden);
+    const btn = document.getElementById('btnSidebar');
+    if (btn) btn.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+    try { localStorage.setItem(SIDEBAR_KEY, hidden ? '1' : '0'); } catch (e) { /* abaikan */ }
+  }
+
+  function openSidebarDrawer(open) {
+    const app = document.querySelector('.app');
+    const scrim = document.getElementById('sidebarScrim');
+    if (!app) return;
+    app.classList.toggle('sidebar-open', open);
+    if (scrim) scrim.hidden = !open;
+    const btn = document.getElementById('btnSidebar');
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+
+  function toggleSidebar() {
+    if (isMobileNav()) {
+      const app = document.querySelector('.app');
+      openSidebarDrawer(!app.classList.contains('sidebar-open'));
+    } else {
+      const app = document.querySelector('.app');
+      setSidebarHidden(!app.classList.contains('sidebar-hidden'));
+    }
+  }
+
+  function initSidebar() {
+    let hidden = false;
+    try { hidden = localStorage.getItem(SIDEBAR_KEY) === '1'; } catch (e) { hidden = false; }
+    if (!isMobileNav()) setSidebarHidden(hidden);
+
+    const toggle = document.getElementById('btnSidebar');
+    if (toggle) toggle.addEventListener('click', toggleSidebar);
+
+    const collapse = document.getElementById('btnSidebarCollapse');
+    if (collapse) collapse.addEventListener('click', function () { setSidebarHidden(true); });
+
+    const scrim = document.getElementById('sidebarScrim');
+    if (scrim) scrim.addEventListener('click', function () { openSidebarDrawer(false); });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') openSidebarDrawer(false);
+    });
+
+    window.addEventListener('resize', function () {
+      if (!isMobileNav()) openSidebarDrawer(false);
+    });
   }
 
   /* ---------------- Router ---------------- */
@@ -558,11 +677,22 @@ const App = (function () {
       const nav = e.target.closest('[data-goto]');
       if (nav) {
         e.preventDefault();
+        if (isMobileNav()) openSidebarDrawer(false);
         go(nav.getAttribute('data-goto'));
+        return;
+      }
+
+      const authAction = e.target.closest('[data-auth-action]');
+      if (authAction) {
+        e.preventDefault();
+        if (authAction.getAttribute('data-auth-action') === 'logout') doLogout();
       }
     });
 
-    window.addEventListener('hashchange', render);
+    window.addEventListener('hashchange', function () {
+      openSidebarDrawer(false);
+      render();
+    });
 
     const profileBtn = document.getElementById('btnProfile');
     const avatar = document.getElementById('topAvatar');
@@ -1449,6 +1579,7 @@ const App = (function () {
     load();
     resetDailyIfNeeded();
     bindGlobal();
+    initSidebar();
     updateChrome();
     if (!location.hash) location.hash = '#/dashboard';
     render();
@@ -1461,6 +1592,7 @@ const App = (function () {
     save: save,
     load: load,
     init: init,
+    setSaveHook: function (fn) { saveHook = fn; },
     render: render,
     go: go,
     register: register,
@@ -1489,6 +1621,11 @@ const App = (function () {
     toggleFavorite: toggleFavorite,
     isFavorite: isFavorite,
     updateChrome: updateChrome,
+    updateAccountUI: updateAccountUI,
+    doLogout: doLogout,
+    toggleSidebar: toggleSidebar,
+    setSidebarHidden: setSidebarHidden,
+    openSidebarDrawer: openSidebarDrawer,
     materialProgress: materialProgress,
     isUnlocked: isUnlocked,
     nextMaterial: nextMaterial,

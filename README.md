@@ -35,12 +35,17 @@ js/data-speech-targets.js         151 target latihan bicara (kata, frasa, kalima
 js/data-vocabulary-extra.js       84 kosakata tambahan
 js/data-conversations-extra.js    13 percakapan tambahan
 js/data-merge.js                  Penggabung + normalisasi level
+js/config.js                      Kredensial Supabase (URL + anon key)
+js/auth.js                        Modul autentikasi (Supabase / LocalStorage)
 js/stroke-order.js                Urutan gores via HanziWriter
 js/speech.js                      Modul penilaian pelafalan (Web Speech API)
 js/script.js                      State, LocalStorage, audio, router, dashboard, materi, kosakata, pinyin, nada
 js/pages.js                       Quiz engine, percakapan, progres
 js/pages-levels.js                Halaman Level
 js/pages-speech.js                Halaman Latihan Bicara
+js/pages-auth.js                  Halaman Login & Register
+
+supabase/schema.sql               Skema tabel profiles + RLS untuk Supabase
 
 assets/vendor/hanzi-writer.min.js Library urutan gores (lokal, offline-ready)
 assets/favicon.svg                Ikon aplikasi
@@ -61,6 +66,49 @@ assets/favicon.svg                Ikon aplikasi
 | **Quiz** | 151 soal, 8 tipe, pembahasan + alasan mengapa jawaban salah |
 | **Percakapan** | 28 dialog dengan Hanzi, pinyin, terjemahan, audio per baris |
 | **Progres** | Progress per level & kategori, riwayat aktivitas, riwayat quiz, akurasi bicara |
+| **Login / Register** | Akun email + password, progres tersimpan per akun, mode cloud atau lokal |
+
+## Navigasi & layout
+
+- **Desktop/tablet lebar** — sidebar tetap di kiri. Klik tombol **☰** di topbar atau **«** di dalam sidebar untuk menyembunyikan/menampilkan menu. Pilihan disimpan di LocalStorage (`mj-sidebar-hidden`).
+- **Tablet/HP (≤900px)** — sidebar berubah menjadi drawer geser. Tombol **☰** membuka drawer, klik area gelap di luar drawer atau tekan **Esc** untuk menutup. Navigasi bawah tetap tersedia.
+- Layout memakai **flexbox** (`display: flex`) sehingga area konten otomatis mengisi sisa lebar tanpa overflow horizontal.
+
+## Akun & database
+
+Aplikasi mendukung dua mode:
+
+| Mode | Penyimpanan | Kapan aktif |
+|---|---|---|
+| **Lokal** | LocalStorage browser | Default, tanpa konfigurasi |
+| **Cloud** | Supabase (Postgres + Auth, gratis) | Setelah `js/config.js` diisi |
+
+### Mengaktifkan database cloud gratis (Supabase)
+
+1. Daftar gratis di [supabase.com](https://supabase.com) lalu buat project baru.
+2. Buka **SQL Editor → New query**, tempel isi [`supabase/schema.sql`](supabase/schema.sql), lalu **Run**. Skrip ini membuat tabel `profiles`, mengaktifkan Row Level Security, dan trigger profil otomatis.
+3. Buka **Project Settings → API**, salin **Project URL** dan **anon public key**.
+4. Isi keduanya di [`js/config.js`](js/config.js):
+
+```js
+window.MJ_CONFIG = {
+  supabaseUrl: 'https://xxxxxxxxxxxx.supabase.co',
+  supabaseAnonKey: 'eyJhbGciOi...'
+};
+```
+
+5. Muat ulang aplikasi. Badge di halaman login akan berubah menjadi **☁️ Database cloud aktif**.
+
+Catatan keamanan: kunci `anon` memang dirancang untuk dipakai di browser. Keamanan data dijaga oleh **Row Level Security** — setiap pengguna hanya bisa membaca/menulis barisnya sendiri. Jangan pernah memakai kunci `service_role` di frontend.
+
+Alternatif gratis lain: **Firebase Authentication** (Spark plan) atau **GitHub OAuth** lewat Supabase. Supabase dipilih karena menyediakan Postgres + Auth dalam satu layanan gratis.
+
+### Alur akun
+
+- Register → akun dibuat → progres lokal yang ada langsung dihubungkan ke akun.
+- Login → progres akun dimuat dan digabung dengan progres perangkat.
+- Setiap perubahan state (materi selesai, poin, favorit, quiz) otomatis disimpan ke akun (debounce 1,5 detik).
+- Logout lewat tombol **Keluar** di topbar atau sidebar.
 
 ## Urutan gores (ç¬”é¡º)
 

@@ -1,0 +1,336 @@
+/* =========================================================
+   Mandarin Journey — Autentikasi
+   Mode cloud  : Supabase (Postgres + Auth, gratis)
+   Mode lokal  : LocalStorage (fallback tanpa konfigurasi)
+   ========================================================= */
+
+const MJAuth = (function () {
+  'use strict';
+
+  const SESSION_KEY = 'mj-auth-session';
+  const LOCAL_USERS_KEY = 'mj-local-users';
+  const PROGRESS_PREFIX = 'mj-progress-';
+
+  const cfg = window.MJ_CONFIG || {};
+  const cloudReady = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
+
+  let session = null;
+  let listeners = [];
+  let syncTimer = null;
+  let pendingProgress = null;
+
+  /* ---------------- Utilitas ---------------- */
+  function emit() {
+    listeners.forEach(function (fn) {
+      try { fn(currentUser()); } catch (e) { /* abaikan */ }
+    });
+  }
+
+  function onChange(fn) {
+    listeners.push(fn);
+    return function () {
+      listeners = listeners.filter(function (f) { return f !== fn; });
+    };
+  }
+
+  function readJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function writeJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* penuh */ }
+  }
+
+  function normalizeEmail(email) {
+    return String(email || '').trim().toLowerCase();
+  }
+
+  function isEmail(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizeEmail(email));
+  }
+
+  function randomSalt() {
+    const bytes = new Uint8Array(16);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+    else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    return Array.from(bytes).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  }
+
+  async function hashPassword(password, salt) {
+    const text = salt + '::' + password;
+    if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+      const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+    }
+    // Fallback sederhana bila SubtleCrypto tidak tersedia (mis. http non-localhost)
+    let h1 = 0x811c9dc5;
+    let h2 = 0x01000193;
+    for (let i = 0; i < text.length; i++) {
+      h1 = (h1 ^ text.charCodeAt(i)) * 16777619 >>> 0;
+      h2 = (h2 + text.charCodeAt(i) * (i + 7)) >>> 0;
+    }
+    return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+  }
+
+  /* ---------------- Supabase REST ---------------- */
+  function api(path) {
+    return String(cfg.supabaseUrl).replace(/\/+$/, '') + path;
+  }
+
+  function headers(token) {
+    const h = {
+      'apikey': cfg.supabaseAnonKey,
+      'Content-Type': 'application/json'
+    };
+    if (token) h.Authorization = 'Bearer ' + token;
+    return h;
+  }
+
+  async function request(path, options) {
+    const res = await fetch(api(path), options);
+    const text = await res.text();
+    let data = null;
+    if (text) {
+      try { data = JSON.parse(text); } catch (e) { data = { message: text }; }
+    }
+    if (!res.ok) {
+      const msg = (data && (data.error_description || data.msg || data.message || data.error)) || ('Permintaan gagal (' + res.status + ')');
+      const err = new Error(msg);
+      err.status = res.status;
+      err.code = data && (data.error_code || data.code);
+      throw err;
+    }
+    return data;
+  }
+
+  function saveSession(next) {
+    session = next;
+    if (next) writeJSON(SESSION_KEY, next);
+    else {
+      try { localStorage.removeItem(SESSION_KEY); } catch (e) { /* abaikan */ }
+    }
+    emit();
+  }
+
+  function currentUser() {
+    if (!session || !session.user) return null;
+    return {
+      id: session.user.id,
+      email: session.user.email,
+      name: (session.user.user_metadata && session.user.user_metadata.display_name) || session.user.email.split('@')[0],
+      provider: session.provider || (cloudReady ? 'supabase' : 'local'),
+      cloud: !!session.cloud
+    };
+  }
+
+  function isCloud() { return cloudReady; }
+
+  /* ---------------- Sinkronisasi progres ---------------- */
+  function progressKey(userId) { return PROGRESS_PREFIX + userId; }
+
+  function loadProgress(userId) {
+    if (!userId) return null;
+    return readJSON(progressKey(userId), null);
+  }
+
+  function saveProgress(userId, progress) {
+    if (!userId) return;
+    writeJSON(progressKey(userId), progress);
+    if (!cloudReady || !session || !session.access_token) return;
+
+    // Debounce agar tidak membanjiri API saat banyak perubahan beruntun
+    pendingProgress = progress;
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () {
+      syncTimer = null;
+      const payload = pendingProgress;
+      pendingProgress = null;
+      if (!payload || !session || !session.access_token) return;
+      request('/rest/v1/profiles?on_conflict=id', {
+        method: 'POST',
+        headers: Object.assign(headers(session.access_token), {
+          'Prefer': 'resolution=merge-duplicates,return=minimal'
+        }),
+        body: JSON.stringify({
+          id: userId,
+          email: currentUser() ? currentUser().email : null,
+          display_name: currentUser() ? currentUser().name : null,
+          progress: payload,
+          updated_at: new Date().toISOString()
+        })
+      }).catch(function () { /* offline / RLS belum siap */ });
+    }, 1500);
+  }
+
+  async function fetchCloudProgress() {
+    if (!cloudReady || !session || !session.access_token) return null;
+    try {
+      const rows = await request('/rest/v1/profiles?select=progress&id=eq.' + encodeURIComponent(session.user.id), {
+        method: 'GET',
+        headers: headers(session.access_token)
+      });
+      if (Array.isArray(rows) && rows[0] && rows[0].progress) return rows[0].progress;
+    } catch (e) { /* abaikan */ }
+    return null;
+  }
+
+  /* ---------------- Register ---------------- */
+  async function signUp(email, password, displayName) {
+    const mail = normalizeEmail(email);
+    const name = String(displayName || '').trim() || mail.split('@')[0];
+
+    if (!isEmail(mail)) throw new Error('Format email belum benar.');
+    if (String(password || '').length < 6) throw new Error('Password minimal 6 karakter.');
+
+    if (cloudReady) {
+      const data = await request('/auth/v1/signup', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({
+          email: mail,
+          password: password,
+          data: { display_name: name }
+        })
+      });
+
+      if (data && data.access_token && data.user) {
+        saveSession({
+          access_token: data.access_token,
+          refresh_token: data.refresh_token,
+          expires_at: Date.now() + (data.expires_in || 3600) * 1000,
+          user: data.user,
+          cloud: true,
+          provider: 'supabase'
+        });
+        return { user: currentUser(), needsConfirm: false };
+      }
+
+      // Supabase meminta konfirmasi email
+      return { user: { email: mail, name: name }, needsConfirm: true };
+    }
+
+    // ---- Mode lokal ----
+    const users = readJSON(LOCAL_USERS_KEY, {});
+    if (users[mail]) throw new Error('Email ini sudah terdaftar. Silakan masuk.');
+
+    const salt = randomSalt();
+    const hash = await hashPassword(password, salt);
+    users[mail] = { name: name, salt: salt, hash: hash, createdAt: new Date().toISOString() };
+    writeJSON(LOCAL_USERS_KEY, users);
+
+    saveSession({
+      user: { id: 'local-' + mail, email: mail, user_metadata: { display_name: name } },
+      cloud: false,
+      provider: 'local'
+    });
+
+    return { user: currentUser(), needsConfirm: false };
+  }
+
+  /* ---------------- Login ---------------- */
+  async function signIn(email, password) {
+    const mail = normalizeEmail(email);
+    if (!isEmail(mail)) throw new Error('Format email belum benar.');
+    if (!password) throw new Error('Password belum diisi.');
+
+    if (cloudReady) {
+      const data = await request('/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({ email: mail, password: password })
+      });
+
+      saveSession({
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+        expires_at: Date.now() + (data.expires_in || 3600) * 1000,
+        user: data.user,
+        cloud: true,
+        provider: 'supabase'
+      });
+
+      return currentUser();
+    }
+
+    // ---- Mode lokal ----
+    const users = readJSON(LOCAL_USERS_KEY, {});
+    const record = users[mail];
+    if (!record) throw new Error('Akun tidak ditemukan. Daftar terlebih dahulu.');
+
+    const hash = await hashPassword(password, record.salt);
+    if (hash !== record.hash) throw new Error('Password salah. Coba lagi.');
+
+    saveSession({
+      user: { id: 'local-' + mail, email: mail, user_metadata: { display_name: record.name } },
+      cloud: false,
+      provider: 'local'
+    });
+
+    return currentUser();
+  }
+
+  /* ---------------- Logout ---------------- */
+  async function signOut() {
+    if (cloudReady && session && session.access_token) {
+      try {
+        await request('/auth/v1/logout', {
+          method: 'POST',
+          headers: headers(session.access_token)
+        });
+      } catch (e) { /* token mungkin sudah kedaluwarsa */ }
+    }
+    saveSession(null);
+  }
+
+  /* ---------------- Refresh token ---------------- */
+  async function refresh() {
+    if (!cloudReady || !session || !session.refresh_token) return null;
+    if (session.expires_at && Date.now() < session.expires_at - 60000) return session;
+    try {
+      const data = await request('/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({ refresh_token: session.refresh_token })
+      });
+      saveSession({
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+        expires_at: Date.now() + (data.expires_in || 3600) * 1000,
+        user: data.user,
+        cloud: true,
+        provider: 'supabase'
+      });
+      return session;
+    } catch (e) {
+      saveSession(null);
+      return null;
+    }
+  }
+
+  /* ---------------- Init ---------------- */
+  function init() {
+    session = readJSON(SESSION_KEY, null);
+    if (session && session.cloud && cloudReady) refresh();
+    return currentUser();
+  }
+
+  return {
+    init: init,
+    isCloud: isCloud,
+    currentUser: currentUser,
+    onChange: onChange,
+    signUp: signUp,
+    signIn: signIn,
+    signOut: signOut,
+    refresh: refresh,
+    loadProgress: loadProgress,
+    saveProgress: saveProgress,
+    fetchCloudProgress: fetchCloudProgress,
+    isEmail: isEmail
+  };
+})();

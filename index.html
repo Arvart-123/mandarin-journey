@@ -25,6 +25,8 @@
         <span class="brand-name">Mandarin Journey</span>
         <span class="brand-sub">Belajar dari nol</span>
       </div>
+      <button class="sidebar-collapse" id="btnSidebarCollapse" type="button"
+              aria-label="Sembunyikan menu" title="Sembunyikan menu">«</button>
     </a>
 
     <nav id="sidebarNav" aria-label="Navigasi utama">
@@ -41,9 +43,15 @@
       <a class="nav-item" href="#/quiz" data-route="quiz"><span class="ico">✏️</span> Quiz</a>
       <a class="nav-item" href="#/conversation" data-route="conversation"><span class="ico">💬</span> Percakapan</a>
       <a class="nav-item" href="#/progress" data-route="progress"><span class="ico">📈</span> Progres</a>
+
+      <div class="nav-label">Akun</div>
+      <a class="nav-item" href="#/login" data-route="login" id="navLogin"><span class="ico">👤</span> Masuk</a>
+      <a class="nav-item" href="#/register" data-route="register" id="navRegister"><span class="ico">✨</span> Daftar</a>
+      <a class="nav-item hidden" href="#/dashboard" id="navLogout" data-auth-action="logout"><span class="ico">🚪</span> Keluar</a>
     </nav>
 
     <div class="sidebar-foot">
+      <div class="side-account" id="sideAccount"></div>
       <div class="streak-mini">
         <span class="fire">🔥</span>
         <div>
@@ -54,9 +62,14 @@
     </div>
   </aside>
 
+  <div class="sidebar-scrim" id="sidebarScrim" hidden></div>
+
   <!-- ================= MAIN ================= -->
   <div class="main">
     <header class="topbar">
+      <button class="icon-btn sidebar-toggle" id="btnSidebar" type="button"
+              aria-label="Sembunyikan atau tampilkan menu" aria-expanded="true" aria-controls="sidebar" title="Menu">☰</button>
+
       <div class="topbar-title">
         <h1 id="pageTitle">Dashboard</h1>
         <span id="pageSubtitle">Selamat datang kembali</span>
@@ -69,6 +82,7 @@
         <div class="pill-stat hide-sm" title="Streak belajar">
           <span class="em">🔥</span><span id="topStreak">0</span>
         </div>
+        <button class="btn btn-ghost btn-sm auth-cta" id="btnAuthCta" type="button" data-goto="login">Masuk</button>
         <button class="icon-btn" id="btnProfile" title="Profil & pengaturan" aria-label="Profil dan pengaturan">⚙️</button>
         <div class="avatar" id="topAvatar" title="Profil">A</div>
       </div>
@@ -107,6 +121,8 @@
 <script src="js/data-pinyin.js"></script>
 <script src="js/data-speech-targets.js"></script>
 <script src="js/data-merge.js"></script>
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
 <script src="assets/vendor/hanzi-writer.min.js"></script>
 <script src="js/stroke-order.js"></script>
 <script src="js/speech.js"></script>
@@ -114,5 +130,6 @@
 <script src="js/pages.js"></script>
 <script src="js/pages-levels.js"></script>
 <script src="js/pages-speech.js"></script>
+<script src="js/pages-auth.js"></script>
 </body>
 </html>
