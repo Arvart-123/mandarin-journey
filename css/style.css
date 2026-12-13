@@ -2357,6 +2357,45 @@ img, svg { display: block; max-width: 100%; }
 }
 .auth-status.local { background: #f0f3f1; color: var(--ink-500); }
 
+/* Private dashboard/progress notice for guests */
+.auth-required {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 680px);
+  min-height: 360px;
+  margin: clamp(24px, 8vh, 80px) auto;
+  padding: clamp(24px, 5vw, 48px);
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+.auth-required-icon {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 20px;
+  border-radius: 20px;
+  background: var(--green-100);
+  font-size: 30px;
+}
+.auth-required h2 { margin-top: 8px; font-size: clamp(20px, 3vw, 26px); }
+.auth-required > p {
+  max-width: 480px;
+  margin-top: 10px;
+  color: var(--ink-500);
+  font-size: 14px;
+}
+.auth-required-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+.auth-required-note { font-size: 12px !important; }
+
 /* Auth responsif — diletakkan setelah gaya dasar agar tidak tertimpa */
 @media (max-width: 1080px) {
   .auth-shell { flex-direction: column; min-height: 0; }
@@ -2383,6 +2422,13 @@ img, svg { display: block; max-width: 100%; }
   .auth-tabs button { flex: 1; padding: 0 12px; }
   .auth-form .field input { height: 44px; }
   .auth-row { gap: 8px; }
+  .auth-required {
+    min-height: 300px;
+    margin: 20px auto;
+    padding: 24px 18px;
+  }
+  .auth-required-actions { width: 100%; }
+  .auth-required-actions .btn { flex: 1 1 100%; }
 }
 
 /* ---------- 19. Print ---------- */

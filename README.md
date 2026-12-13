@@ -109,6 +109,8 @@ Alternatif gratis lain: **Firebase Authentication** (Spark plan) atau **GitHub O
 - Login → progres akun dimuat dan digabung dengan progres perangkat.
 - Setiap perubahan state (materi selesai, poin, favorit, quiz) otomatis disimpan ke akun (debounce 1,5 detik).
 - Logout lewat tombol **Keluar** di topbar atau sidebar.
+- Laporan **Dashboard** dan **Progres** hanya ditampilkan setelah pengguna masuk. Tamu yang membuka URL tersebut langsung melihat ajakan masuk/daftar; menu laporan dan angka streak/poin disembunyikan.
+- Materi dan latihan tetap tersedia untuk tamu; progres pribadi baru ditampilkan setelah autentikasi.
 
 ## Urutan gores (ç¬”é¡º)
 

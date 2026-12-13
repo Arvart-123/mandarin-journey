@@ -276,10 +276,15 @@
     if (user) {
       applyUserProgress(user);
       App.updateChrome();
+      App.render();
     }
     MJAuth.onChange(function (next) {
       App.updateChrome();
-      if (next) applyUserProgress(next);
+      if (next) {
+        applyUserProgress(next);
+      } else if (/^#\/(dashboard|progress)(\/|$)/.test(location.hash)) {
+        App.render();
+      }
     });
   });
 

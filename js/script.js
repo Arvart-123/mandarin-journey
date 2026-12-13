@@ -466,10 +466,16 @@ const App = (function () {
     const navLogin = document.getElementById('navLogin');
     const navRegister = document.getElementById('navRegister');
     const navLogout = document.getElementById('navLogout');
+    const privateNavItems = document.querySelectorAll('[data-route="dashboard"], [data-route="progress"]');
+    const topStats = document.querySelectorAll('.topbar .pill-stat');
+    const sideProgressStats = document.querySelectorAll('.sidebar-foot .streak-mini');
 
     if (navLogin) navLogin.classList.toggle('hidden', !!user);
     if (navRegister) navRegister.classList.toggle('hidden', !!user);
     if (navLogout) navLogout.classList.toggle('hidden', !user);
+    privateNavItems.forEach(function (item) { item.classList.toggle('hidden', !user); });
+    topStats.forEach(function (item) { item.classList.toggle('hidden', !user); });
+    sideProgressStats.forEach(function (item) { item.classList.toggle('hidden', !user); });
 
     if (cta) {
       if (user) {
@@ -590,6 +596,23 @@ const App = (function () {
     });
   }
 
+  function authRequiredHtml(section) {
+    const isProgress = section === 'progress';
+    return '<section class="auth-required card">' +
+      '<div class="auth-required-icon" aria-hidden="true">' + (isProgress ? '📈' : '🔒') + '</div>' +
+      '<span class="eyebrow">Area pribadi</span>' +
+      '<h2>' + (isProgress ? 'Laporan progres khusus anggota' : 'Dashboard belajar khusus anggota') + '</h2>' +
+      '<p>' + (isProgress
+        ? 'Riwayat belajar, nilai quiz, kosakata, dan target harian akan tampil setelah kamu masuk ke akun.'
+        : 'Ringkasan materi, streak, target harian, dan rekomendasi belajarmu tersedia setelah kamu masuk ke akun.') + '</p>' +
+      '<div class="auth-required-actions">' +
+        '<button class="btn btn-primary" type="button" data-goto="login">Masuk</button>' +
+        '<button class="btn btn-ghost" type="button" data-goto="register">Buat akun gratis</button>' +
+      '</div>' +
+      '<p class="auth-required-note">Materi dan latihan tetap bisa dipelajari tanpa akun.</p>' +
+    '</section>';
+  }
+
   function render() {
     resetDailyIfNeeded();
     const r = parseHash();
@@ -605,14 +628,20 @@ const App = (function () {
     App.onVocabChange = null;
 
     document.getElementById('pageTitle').textContent = view.title || 'Mandarin Journey';
-    document.getElementById('pageSubtitle').textContent = view.subtitle || '';
+    const isPrivateRoute = r.name === 'dashboard' || r.name === 'progress';
+    const needsAuth = isPrivateRoute && !authUser();
+    document.getElementById('pageSubtitle').textContent = needsAuth
+      ? 'Masuk untuk melihat laporan pembelajaran pribadi'
+      : (view.subtitle || '');
     setActiveNav(r.name);
 
-    host.innerHTML = '<div class="fade-in">' + view.render(r.param) + '</div>';
+    host.innerHTML = '<div class="fade-in">' +
+      (needsAuth ? authRequiredHtml(r.name) : view.render(r.param)) +
+      '</div>';
     host.scrollTop = 0;
     window.scrollTo({ top: 0, behavior: 'auto' });
 
-    if (typeof view.after === 'function') view.after(r.param);
+    if (!needsAuth && typeof view.after === 'function') view.after(r.param);
     updateChrome();
   }
 
