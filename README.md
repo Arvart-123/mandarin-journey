@@ -89,6 +89,8 @@ Aplikasi mendukung dua mode:
 
 ### Mengaktifkan database cloud gratis (Supabase)
 
+**Status saat ini: SUDAH AKTIF.** Project `zwgwafseievvopsxubko` terhubung lewat publishable key di [`js/config.js`](js/config.js). Semua pengunjung situs memakai database yang sama, dan progres tersimpan di cloud sehingga bisa dibuka dari perangkat mana pun.
+
 **Cara termudah — lewat aplikasi:**
 
 1. Login sebagai admin, lalu buka menu **☁️ Setup Supabase** di sidebar.
@@ -157,6 +159,13 @@ Panel menampilkan total pengguna, jumlah pendaftar hari ini, dan tabel berisi na
 Alternatif tanpa panel: buka **Supabase → Authentication → Users** untuk daftar akun, atau **Table Editor → profiles** untuk data lengkap beserta progres.
 
 > Panel admin hanya membaca data. Penulisan tetap dibatasi Row Level Security, dan kunci `service_role` tidak pernah dipakai di browser.
+
+### Catatan keamanan penting
+
+- **Jangan pernah** menaruh `sb_secret_...` atau `service_role` di file frontend. Kunci itu memberi akses penuh ke database.
+- Kunci yang dipakai aplikasi adalah **publishable key** (`sb_publishable_...`), yang memang dirancang untuk browser.
+- Jika sebuah secret key pernah terekspos (mis. terkirim di chat), segera **rotate/revoke** di Supabase → Project Settings → API Keys.
+- Verifikasi email Supabase aktif secara default. Untuk pengujian, konfirmasi manual lewat **Authentication → Users → Confirm email**, atau matikan sementara di **Authentication → Providers → Email → Confirm email**.
 
 ### Menguji alur cloud tanpa project Supabase
 
