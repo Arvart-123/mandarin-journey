@@ -24,3 +24,6 @@ build/
 # Catatan lokal
 *.txt
 !LAPORAN-SUMBER-KONTEN.txt
+
+# Data mentah sumber kamus (unduh ulang dengan tools/build-*.js)
+tools/data/

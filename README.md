@@ -68,7 +68,11 @@ assets/favicon.svg                Ikon aplikasi
 | **Quiz** | 151 soal, 8 tipe, pembahasan + alasan mengapa jawaban salah |
 | **Percakapan** | 28 dialog dengan Hanzi, pinyin, terjemahan, audio per baris |
 | **Progres** | Progress per level & kategori, riwayat aktivitas, riwayat quiz, akurasi bicara |
-| **Login / Register** | Akun email + password, progres tersimpan per akun, mode cloud atau lokal |
+| **Kamus Mandarin** | 125.717 entri CC-CIDICT — cari Hanzi, pinyin (bernada/tanpa nada), arti Indonesia; riwayat, favorit, detail kosakata |
+| **Hanzi Explorer** | 9.574 karakter Make Me a Hanzi — breakdown radikal, komponen, etimologi semantik/fonetik |
+| **Radikal** | 214 radikal Kangxi — filter goresan & kategori, daftar karakter terkait |
+| **Character Breakdown** | Analisis struktur karakter, komponen pembentuk, radikal, dan kosakata terkait |
+| **Login / Register** | Akun username + password, progres tersimpan per akun, mode cloud atau lokal |
 | **Panel Admin** | Daftar pengguna terdaftar, total pendaftar, statistik progres per akun |
 | **Setup Supabase** | Panduan 6 langkah + formulir tempel URL & anon key untuk mengaktifkan cloud |
 
@@ -178,6 +182,44 @@ node tools/mock-supabase.js
 ```
 
 Lalu buka **Setup Supabase** dan isi URL `http://localhost:54321` dengan anon key `mock-anon-key-for-local-testing-only`. Server ini hanya untuk pengujian lokal — data hilang saat proses dihentikan.
+
+## Kamus & Hanzi Explorer
+
+Dua fitur ini saling terhubung dua arah: dari kosakata ke struktur karakter, dan dari radikal ke kosakata.
+
+### Sumber data
+
+| Data | Sumber | Lisensi | Jumlah |
+|---|---|---|---|
+| Kamus Mandarin–Indonesia | [CC-CIDICT](https://cidict.org) v29 | CC BY-SA 4.0 | 125.717 entri |
+| Karakter & komponen | [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) | Arphic Public License | 9.574 karakter |
+| Radikal Kangxi | Unicode Kangxi Radicals (U+2F00–U+2FD5) | Unicode | 214 radikal |
+
+Data diunduh sekali lalu disimpan lokal di `js/data/`, sehingga pencarian tidak bergantung pada layanan eksternal.
+
+### Membangun ulang data
+
+```powershell
+node tools/build-dictionary.js   # CC-CIDICT -> js/data/dictionary.js
+node tools/build-hanzi.js        # Make Me a Hanzi -> js/data/hanzi.js
+node tools/build-radicals.js     # 214 radikal -> js/data/radicals.js
+```
+
+`build-dictionary.js` memerlukan `tools/data/cc-cidict.db` (unduh dari `https://app.cidict.org/cc-cidict-v29.db`).
+
+### Kemampuan pencarian
+
+- Hanzi simplified dan traditional
+- Pinyin bernada (`xué xí`) maupun tanpa nada (`xuexi`)
+- Arti bahasa Indonesia (`belajar`)
+- Pencarian sebagian (`朋` → 朋友, 朋友…)
+- Pencarian beberapa karakter (`河流`)
+
+### Integrasi dua arah
+
+1. Cari `河流` di Kamus → buka detail → tampil dua karakter (河, 流) dengan radikal masing-masing.
+2. Klik karakter → Character Breakdown menampilkan komponen, radikal, dan etimologi.
+3. Dari radikal `氵` → daftar karakter yang memakainya → kosakata terkait.
 
 ## Sumber konten & metodologi level
 Dokumentasi lengkap asal-usul konten (materi, kosakata, percakapan, kuis, pinyin, urutan gores) dan dasar penentuan level Basic–HSK 5 tersedia di [`LAPORAN-SUMBER-KONTEN.txt`](LAPORAN-SUMBER-KONTEN.txt).

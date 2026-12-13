@@ -1,0 +1,16 @@
+{
+  "name": "mandarin-journey",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Platform belajar Mandarin interaktif berbahasa Indonesia",
+  "scripts": {
+    "build:dictionary": "node tools/build-dictionary.js",
+    "build:hanzi": "node tools/build-hanzi.js",
+    "build:radicals": "node tools/build-radicals.js",
+    "verify": "node tools/verify-content.js",
+    "mock": "node tools/mock-supabase.js"
+  },
+  "devDependencies": {
+    "sql.js": "^1.17.0"
+  }
+}

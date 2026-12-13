@@ -1192,6 +1192,10 @@ const App = (function () {
       '<div class="page-head">' +
         '<h2>Kamus Kosakata</h2>' +
         '<p>' + VOCABULARY.length + ' kosakata Mandarin dalam 9 kategori, dari Basic Mandarin sampai HSK 5. Setiap kata dilengkapi Hanzi, pinyin bernada, arti, contoh kalimat, dan audio.</p>' +
+        '<div class="row gap-8 wrap mt-16">' +
+          '<button class="btn btn-primary btn-sm" data-goto="dictionary">🔎 Cari di kamus lengkap (125.000+ kata)</button>' +
+          '<button class="btn btn-ghost btn-sm" data-goto="hanzi">🀄 Bedah karakter</button>' +
+        '</div>' +
       '</div>' +
 
       '<div class="mb-16">' + levelChipHtml() + '</div>' +
