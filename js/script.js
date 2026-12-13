@@ -1610,10 +1610,6 @@ const App = (function () {
       });
     }
   });
-  App.onRouteLeave = function (from) {
-    if (from === 'pinyin') stopInitialPractice();
-  };
-
   /* =========================================================
      VIEW: Pronunciation
      ========================================================= */
@@ -1801,6 +1797,9 @@ const App = (function () {
     render: render,
     go: go,
     register: register,
+    onRouteLeave: function (from) {
+      if (from === 'pinyin') stopInitialPractice();
+    },
     views: views,
     esc: esc,
     todayKey: todayKey,
