@@ -10,8 +10,29 @@ const MJAuth = (function () {
   const SESSION_KEY = 'mj-auth-session';
   const LOCAL_USERS_KEY = 'mj-local-users';
   const PROGRESS_PREFIX = 'mj-progress-';
+  const CONFIG_OVERRIDE_KEY = 'mj-supabase-config';
 
-  const cfg = window.MJ_CONFIG || {};
+  /* Konfigurasi dari js/config.js, ditimpa oleh nilai yang disimpan
+     lewat halaman Setup Supabase (#/setup) di browser ini. */
+  function resolveConfig() {
+    const base = window.MJ_CONFIG || {};
+    let override = null;
+    try {
+      const raw = localStorage.getItem(CONFIG_OVERRIDE_KEY);
+      if (raw) override = JSON.parse(raw);
+    } catch (e) {
+      override = null;
+    }
+    const url = (override && override.supabaseUrl) || base.supabaseUrl || '';
+    const key = (override && override.supabaseAnonKey) || base.supabaseAnonKey || '';
+    return {
+      supabaseUrl: url,
+      supabaseAnonKey: key,
+      adminEmails: base.adminEmails || []
+    };
+  }
+
+  const cfg = resolveConfig();
   const cloudReady = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
 
   let session = null;

@@ -45,6 +45,7 @@ js/pages-levels.js                Halaman Level
 js/pages-speech.js                Halaman Latihan Bicara
 js/pages-auth.js                  Halaman Login & Register
 js/pages-admin.js                 Panel admin: daftar pengguna terdaftar
+js/pages-setup.js                 Halaman setup Supabase (tempel URL + anon key)
 
 supabase/schema.sql               Skema tabel profiles + RLS untuk Supabase
 
@@ -69,6 +70,7 @@ assets/favicon.svg                Ikon aplikasi
 | **Progres** | Progress per level & kategori, riwayat aktivitas, riwayat quiz, akurasi bicara |
 | **Login / Register** | Akun email + password, progres tersimpan per akun, mode cloud atau lokal |
 | **Panel Admin** | Daftar pengguna terdaftar, total pendaftar, statistik progres per akun |
+| **Setup Supabase** | Panduan 6 langkah + formulir tempel URL & anon key untuk mengaktifkan cloud |
 
 ## Navigasi & layout
 
@@ -86,6 +88,17 @@ Aplikasi mendukung dua mode:
 | **Cloud** | Supabase (Postgres + Auth, gratis) | Setelah `js/config.js` diisi |
 
 ### Mengaktifkan database cloud gratis (Supabase)
+
+**Cara termudah — lewat aplikasi:**
+
+1. Login sebagai admin, lalu buka menu **☁️ Setup Supabase** di sidebar.
+2. Ikuti 6 langkah di halaman itu: buat project Supabase, jalankan `supabase/schema.sql`, salin URL + anon key.
+3. Tempel kedua nilai pada formulir, klik **Simpan & muat ulang**. Badge berubah menjadi **☁️ Supabase aktif**.
+4. Daftar akun admin, lalu jalankan `insert into public.admins ...` di SQL Editor.
+
+Konfigurasi yang ditempel lewat halaman setup disimpan di LocalStorage browser itu (`mj-supabase-config`) dan menimpa nilai di `js/config.js`. Tombol **Hapus konfigurasi browser** mengembalikannya ke mode lokal.
+
+**Cara manual — edit file:**
 
 1. Daftar gratis di [supabase.com](https://supabase.com) lalu buat project baru.
 2. Buka **SQL Editor → New query**, tempel isi [`supabase/schema.sql`](supabase/schema.sql), lalu **Run**. Skrip ini membuat tabel `profiles`, mengaktifkan Row Level Security, dan trigger profil otomatis.

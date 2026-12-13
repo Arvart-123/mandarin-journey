@@ -477,6 +477,8 @@ const App = (function () {
     if (navAdmin) {
       const admin = typeof MJAuth !== 'undefined' && MJAuth.isAdmin ? MJAuth.isAdmin() : false;
       navAdmin.classList.toggle('hidden', !admin);
+      const navSetup = document.getElementById('navSetup');
+      if (navSetup) navSetup.classList.toggle('hidden', !admin);
     }
     privateNavItems.forEach(function (item) { item.classList.toggle('hidden', !user); });
     topStats.forEach(function (item) { item.classList.toggle('hidden', !user); });
