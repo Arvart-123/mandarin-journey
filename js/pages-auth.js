@@ -9,31 +9,58 @@
   const esc = App.esc;
 
   /* ---------------- Sinkronisasi progres akun ---------------- */
+  let hydrating = false;
+
+  function mergeProgress(saved) {
+    if (!saved || typeof saved !== 'object') return;
+    const current = App.state;
+    // Gabungkan: progres akun diutamakan, tetapi data lokal yang lebih kaya tetap dipertahankan
+    const merged = Object.assign({}, current, saved);
+    merged.profile = Object.assign({}, current.profile, saved.profile || {});
+    merged.daily = Object.assign({}, current.daily, saved.daily || {});
+    merged.tone = Object.assign({}, current.tone, saved.tone || {});
+    merged.speech = Object.assign({}, current.speech, saved.speech || {});
+    ['completed', 'learned', 'favorites', 'quizHistory', 'activity'].forEach(function (k) {
+      const a = Array.isArray(saved[k]) ? saved[k] : [];
+      const b = Array.isArray(current[k]) ? current[k] : [];
+      merged[k] = a.length >= b.length ? a : b;
+    });
+    // Poin tidak boleh turun karena data lokal yang kosong menimpa data cloud.
+    merged.points = Math.max(Number(current.points) || 0, Number(saved.points) || 0);
+    App.state = merged;
+  }
+
   function applyUserProgress(user) {
     if (!user) return;
-    const saved = MJAuth.loadProgress(user.id);
-    if (saved && typeof saved === 'object') {
-      const current = App.state;
-      // Gabungkan: progres akun diutamakan, tetapi data lokal yang lebih kaya tetap dipertahankan
-      const merged = Object.assign({}, current, saved);
-      merged.profile = Object.assign({}, current.profile, saved.profile || {});
-      merged.daily = Object.assign({}, current.daily, saved.daily || {});
-      merged.tone = Object.assign({}, current.tone, saved.tone || {});
-      merged.speech = Object.assign({}, current.speech, saved.speech || {});
-      ['completed', 'learned', 'favorites', 'quizHistory', 'activity'].forEach(function (k) {
-        const a = Array.isArray(saved[k]) ? saved[k] : [];
-        const b = Array.isArray(current[k]) ? current[k] : [];
-        merged[k] = a.length >= b.length ? a : b;
-      });
-      App.state = merged;
-    }
+    mergeProgress(MJAuth.loadProgress(user.id));
     if (!App.state.profile.name || App.state.profile.name === 'Pelajar') {
       App.state.profile.name = user.name || 'Pelajar';
     }
     App.save();
   }
 
+  /* Muat progres dari cloud (user_metadata / tabel profiles) lalu render ulang.
+     Selama proses ini berjalan, penyimpanan ditahan agar data cloud tidak tertimpa. */
+  async function syncFromCloud(user) {
+    if (!user || !MJAuth.isCloud()) return;
+    hydrating = true;
+    try {
+      const remote = await MJAuth.fetchCloudProgress();
+      if (remote && typeof remote === 'object') {
+        mergeProgress(remote);
+        if (!App.state.profile.name || App.state.profile.name === 'Pelajar') {
+          App.state.profile.name = user.name || 'Pelajar';
+        }
+      }
+    } catch (e) { /* offline */ }
+    hydrating = false;
+    App.save();
+    App.updateChrome();
+    App.render();
+  }
+
   function persistProgress() {
+    if (hydrating) return;
     const user = MJAuth.currentUser();
     if (!user) return;
     MJAuth.saveProgress(user.id, App.state);
@@ -191,6 +218,7 @@
     App.toast(message || ('Selamat datang, ' + (user.name || 'Pelajar') + '!'), 'gold');
     App.go('dashboard');
     App.render();
+    syncFromCloud(user);
   }
 
   function bindAuth(mode) {
@@ -277,6 +305,7 @@
       applyUserProgress(user);
       App.updateChrome();
       App.render();
+      syncFromCloud(user);
     }
     MJAuth.onChange(function (next) {
       App.updateChrome();
