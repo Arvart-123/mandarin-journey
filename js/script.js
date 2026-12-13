@@ -466,6 +466,7 @@ const App = (function () {
     const navLogin = document.getElementById('navLogin');
     const navRegister = document.getElementById('navRegister');
     const navLogout = document.getElementById('navLogout');
+    const navAdmin = document.getElementById('navAdmin');
     const privateNavItems = document.querySelectorAll('[data-route="dashboard"], [data-route="progress"]');
     const topStats = document.querySelectorAll('.topbar .pill-stat');
     const sideProgressStats = document.querySelectorAll('.sidebar-foot .streak-mini');
@@ -473,6 +474,10 @@ const App = (function () {
     if (navLogin) navLogin.classList.toggle('hidden', !!user);
     if (navRegister) navRegister.classList.toggle('hidden', !!user);
     if (navLogout) navLogout.classList.toggle('hidden', !user);
+    if (navAdmin) {
+      const admin = typeof MJAuth !== 'undefined' && MJAuth.isAdmin ? MJAuth.isAdmin() : false;
+      navAdmin.classList.toggle('hidden', !admin);
+    }
     privateNavItems.forEach(function (item) { item.classList.toggle('hidden', !user); });
     topStats.forEach(function (item) { item.classList.toggle('hidden', !user); });
     sideProgressStats.forEach(function (item) { item.classList.toggle('hidden', !user); });

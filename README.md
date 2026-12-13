@@ -44,6 +44,7 @@ js/pages.js                       Quiz engine, percakapan, progres
 js/pages-levels.js                Halaman Level
 js/pages-speech.js                Halaman Latihan Bicara
 js/pages-auth.js                  Halaman Login & Register
+js/pages-admin.js                 Panel admin: daftar pengguna terdaftar
 
 supabase/schema.sql               Skema tabel profiles + RLS untuk Supabase
 
@@ -67,6 +68,7 @@ assets/favicon.svg                Ikon aplikasi
 | **Percakapan** | 28 dialog dengan Hanzi, pinyin, terjemahan, audio per baris |
 | **Progres** | Progress per level & kategori, riwayat aktivitas, riwayat quiz, akurasi bicara |
 | **Login / Register** | Akun email + password, progres tersimpan per akun, mode cloud atau lokal |
+| **Panel Admin** | Daftar pengguna terdaftar, total pendaftar, statistik progres per akun |
 
 ## Navigasi & layout
 
@@ -104,13 +106,44 @@ Catatan keamanan: kunci `anon` memang dirancang untuk dipakai di browser. Keaman
 Alternatif gratis lain: **Firebase Authentication** (Spark plan) atau **GitHub OAuth** lewat Supabase. Supabase dipilih karena menyediakan Postgres + Auth dalam satu layanan gratis.
 
 ### Alur akun
-
 - Register → akun dibuat → progres lokal yang ada langsung dihubungkan ke akun.
 - Login → progres akun dimuat dan digabung dengan progres perangkat.
 - Setiap perubahan state (materi selesai, poin, favorit, quiz) otomatis disimpan ke akun (debounce 1,5 detik).
 - Logout lewat tombol **Keluar** di topbar atau sidebar.
 - Laporan **Dashboard** dan **Progres** hanya ditampilkan setelah pengguna masuk. Tamu yang membuka URL tersebut langsung melihat ajakan masuk/daftar; menu laporan dan angka streak/poin disembunyikan.
 - Materi dan latihan tetap tersedia untuk tamu; progres pribadi baru ditampilkan setelah autentikasi.
+
+### Melihat pengguna yang sudah mendaftar
+
+Buka **`#/admin`** (menu **🛡️ Panel Admin** muncul di sidebar setelah login sebagai admin).
+
+| Mode | Yang ditampilkan |
+|---|---|
+| **Lokal** (tanpa Supabase) | Akun yang dibuat di browser ini saja |
+| **Cloud** (Supabase aktif) | Semua pendaftar dari perangkat mana pun |
+
+Cara mengaktifkan admin:
+
+1. Isi `adminEmails` di [`js/config.js`](js/config.js) dengan email akun Anda:
+
+```js
+adminEmails: ['email-anda@gmail.com']
+```
+
+2. Jika memakai Supabase, jalankan sekali di **SQL Editor**:
+
+```sql
+insert into public.admins (email) values ('email-anda@gmail.com')
+on conflict (email) do nothing;
+```
+
+3. Daftar/masuk dengan email tersebut, lalu buka **Panel Admin**.
+
+Panel menampilkan total pengguna, jumlah pendaftar hari ini, dan tabel berisi nama, email, tanggal daftar, poin, materi selesai, kosakata dipelajari, serta jumlah sesi quiz.
+
+Alternatif tanpa panel: buka **Supabase → Authentication → Users** untuk daftar akun, atau **Table Editor → profiles** untuk data lengkap beserta progres.
+
+> Panel admin hanya membaca data. Penulisan tetap dibatasi Row Level Security, dan kunci `service_role` tidak pernah dipakai di browser.
 
 ## Sumber konten & metodologi level
 

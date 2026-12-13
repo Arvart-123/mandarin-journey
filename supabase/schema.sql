@@ -72,3 +72,43 @@ drop trigger if exists profiles_touch_updated_at on public.profiles;
 create trigger profiles_touch_updated_at
   before update on public.profiles
   for each row execute function public.touch_updated_at();
+
+-- =========================================================
+-- Panel admin: daftar pengguna terdaftar
+-- =========================================================
+
+-- Tabel daftar admin. Hanya bisa diisi lewat SQL Editor (bukan dari browser).
+create table if not exists public.admins (
+  email text primary key,
+  created_at timestamptz default now()
+);
+
+alter table public.admins enable row level security;
+
+-- Pengguna yang login boleh mengecek apakah emailnya ada di daftar admin.
+-- Ini hanya mengembalikan baris miliknya sendiri, bukan seluruh daftar admin.
+drop policy if exists "admins_select_self" on public.admins;
+create policy "admins_select_self"
+  on public.admins for select
+  using (lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+
+-- Admin boleh membaca SEMUA baris profiles (untuk panel admin).
+drop policy if exists "profiles_select_admin" on public.profiles;
+create policy "profiles_select_admin"
+  on public.profiles for select
+  using (
+    exists (
+      select 1 from public.admins a
+      where lower(a.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    )
+  );
+
+-- =========================================================
+-- LANGKAH WAJIB: daftarkan email admin Anda
+-- Ganti dengan email yang Anda pakai untuk login, lalu jalankan:
+--
+--   insert into public.admins (email) values ('email-anda@gmail.com')
+--   on conflict (email) do nothing;
+--
+-- Email yang sama juga harus ditulis di `adminEmails` pada js/config.js.
+-- =========================================================

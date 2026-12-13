@@ -130,6 +130,60 @@ const MJAuth = (function () {
 
   function isCloud() { return cloudReady; }
 
+  /* ---------------- Admin ---------------- */
+  function adminEmails() {
+    const list = Array.isArray(cfg.adminEmails) ? cfg.adminEmails : [];
+    return list.map(normalizeEmail).filter(Boolean);
+  }
+
+  function isAdmin() {
+    const user = currentUser();
+    if (!user) return false;
+    return adminEmails().indexOf(normalizeEmail(user.email)) !== -1;
+  }
+
+  /* Daftar akun terdaftar di browser ini (mode lokal). */
+  function listLocalUsers() {
+    const users = readJSON(LOCAL_USERS_KEY, {});
+    return Object.keys(users).map(function (email) {
+      const u = users[email] || {};
+      return {
+        email: email,
+        name: u.name || email.split('@')[0],
+        createdAt: u.createdAt || null,
+        provider: 'local'
+      };
+    }).sort(function (a, b) {
+      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+    });
+  }
+
+  /* Daftar pendaftar dari Supabase (butuh kebijakan admin di schema.sql). */
+  async function listCloudUsers() {
+    if (!cloudReady || !session || !session.access_token) {
+      throw new Error('Masuk dengan akun admin terlebih dahulu.');
+    }
+    const rows = await request('/rest/v1/profiles?select=id,email,display_name,created_at,updated_at,progress&order=created_at.desc', {
+      method: 'GET',
+      headers: headers(session.access_token)
+    });
+    return (Array.isArray(rows) ? rows : []).map(function (r) {
+      const p = r.progress || {};
+      return {
+        id: r.id,
+        email: r.email || '',
+        name: r.display_name || (r.email || '').split('@')[0],
+        createdAt: r.created_at || null,
+        updatedAt: r.updated_at || null,
+        points: typeof p.points === 'number' ? p.points : 0,
+        completed: Array.isArray(p.completed) ? p.completed.length : 0,
+        learned: Array.isArray(p.learned) ? p.learned.length : 0,
+        quizzes: Array.isArray(p.quizHistory) ? p.quizHistory.length : 0,
+        provider: 'supabase'
+      };
+    });
+  }
+
   /* ---------------- Sinkronisasi progres ---------------- */
   function progressKey(userId) { return PROGRESS_PREFIX + userId; }
 
@@ -331,6 +385,10 @@ const MJAuth = (function () {
     loadProgress: loadProgress,
     saveProgress: saveProgress,
     fetchCloudProgress: fetchCloudProgress,
-    isEmail: isEmail
+    isEmail: isEmail,
+    isAdmin: isAdmin,
+    adminEmails: adminEmails,
+    listLocalUsers: listLocalUsers,
+    listCloudUsers: listCloudUsers
   };
 })();

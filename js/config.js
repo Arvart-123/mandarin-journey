@@ -10,5 +10,12 @@ window.MJ_CONFIG = {
   supabaseUrl: '',
 
   // Kunci "anon public" dari Supabase → Project Settings → API
-  supabaseAnonKey: ''
+  supabaseAnonKey: '',
+
+  // Email yang boleh membuka panel admin (#/admin).
+  // Di mode cloud, email ini juga harus dimasukkan ke tabel `admins`
+  // di Supabase (lihat supabase/schema.sql) agar bisa membaca data pendaftar.
+  adminEmails: [
+    // 'email-anda@gmail.com'
+  ]
 };
