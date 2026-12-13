@@ -261,7 +261,7 @@ const MJAuth = (function () {
         return {
           id: r.id,
           email: r.email || '',
-            username: emailToUsername(r.email || ''),
+          username: emailToUsername(r.email || ''),
           name: r.display_name || (r.email || '').split('@')[0],
           createdAt: r.created_at || null,
           updatedAt: r.updated_at || null,
@@ -273,11 +273,13 @@ const MJAuth = (function () {
         };
       }), partial: false };
     } catch (err) {
-      // Tabel belum dibuat → pakai data akun dari sesi Auth saat ini.
+      // Tabel belum dibuat ATAU izin akses belum diberikan → pakai data akun dari sesi Auth saat ini.
       const me = currentUser();
       if (!me) throw err;
       const meta = (session.user && session.user.user_metadata) || {};
       const p = meta.progress || {};
+      const msg = String((err && err.message) || '');
+      const denied = /permission denied|42501/i.test(msg);
       return { rows: [{
         id: me.id,
         email: me.email,
@@ -290,7 +292,7 @@ const MJAuth = (function () {
         learned: Array.isArray(p.learned) ? p.learned.length : 0,
         quizzes: Array.isArray(p.quizHistory) ? p.quizHistory.length : 0,
         provider: 'supabase'
-      }], partial: true };
+      }], partial: true, reason: denied ? 'permission' : 'missing' };
     }
   }
 

@@ -115,9 +115,13 @@
         'dibuat di browser ini. Untuk melihat semua pendaftar dari perangkat mana pun, aktifkan Supabase ' +
         'di <code>js/config.js</code>.</div>';
     } else if (cache.partial) {
-      notice = '<div class="auth-note mb-16"><b>Daftar belum lengkap.</b> Tabel <code>profiles</code> belum ' +
-        'dibuat di Supabase, jadi panel hanya bisa menampilkan akun yang sedang login. Jalankan ' +
-        '<code>supabase/schema.sql</code> di SQL Editor agar semua pendaftar tampil di sini.</div>';
+      notice = cache.reason === 'permission'
+        ? '<div class="auth-error show mb-16"><b>Izin database belum diberikan.</b> Tabel <code>profiles</code> sudah ada, ' +
+          'tetapi role <code>authenticated</code> belum punya izin SELECT. Jalankan file ' +
+          '<code>supabase/fix-permissions.sql</code> di SQL Editor Supabase, lalu klik Muat ulang.</div>'
+        : '<div class="auth-note mb-16"><b>Daftar belum lengkap.</b> Tabel <code>profiles</code> belum ' +
+          'dibuat di Supabase, jadi panel hanya bisa menampilkan akun yang sedang login. Jalankan ' +
+          '<code>supabase/schema.sql</code> di SQL Editor agar semua pendaftar tampil di sini.</div>';
     }
 
     return notice +
@@ -143,6 +147,7 @@
         const result = await MJAuth.listCloudUsers();
         cache.rows = result.rows || result;
         cache.partial = !!result.partial;
+        cache.reason = result.reason || '';
         cache.source = 'cloud';
       } else {
         cache.rows = MJAuth.listLocalUsers();
