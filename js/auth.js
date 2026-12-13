@@ -363,6 +363,29 @@ const MJAuth = (function () {
     return null;
   }
 
+  /* Pastikan baris profiles ada untuk pengguna yang sedang login.
+     Trigger hanya berjalan saat pendaftaran baru, jadi akun lama
+     (atau yang dibuat lewat Admin API) perlu diisi ulang di sini. */
+  async function ensureProfileRow() {
+    if (!cloudReady || !session || !session.access_token) return;
+    const me = currentUser();
+    if (!me) return;
+    try {
+      await request('/rest/v1/profiles?on_conflict=id', {
+        method: 'POST',
+        headers: Object.assign(headers(session.access_token), {
+          'Prefer': 'resolution=merge-duplicates,return=minimal'
+        }),
+        body: JSON.stringify({
+          id: me.id,
+          email: me.email,
+          display_name: me.name,
+          updated_at: new Date().toISOString()
+        })
+      });
+    } catch (e) { /* tabel belum ada / izin belum diberikan */ }
+  }
+
   /* ---------------- Register ---------------- */
   async function signUp(username, password, displayName) {
     const user = normalizeUsername(username);
@@ -525,6 +548,7 @@ const MJAuth = (function () {
     loadProgress: loadProgress,
     saveProgress: saveProgress,
     fetchCloudProgress: fetchCloudProgress,
+    ensureProfileRow: ensureProfileRow,
     isEmail: isEmail,
     isValidUsername: isValidUsername,
     normalizeUsername: normalizeUsername,

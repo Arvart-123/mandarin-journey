@@ -16,6 +16,12 @@ create table if not exists public.profiles (
 
 alter table public.profiles enable row level security;
 
+-- Izin akses tabel. Tanpa ini, PostgREST menolak dengan error 42501
+-- "permission denied for table profiles" meskipun RLS sudah benar.
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on public.profiles to authenticated;
+grant select, insert, update, delete on public.profiles to service_role;
+
 -- Setiap pengguna hanya boleh membaca dan mengubah barisnya sendiri.
 drop policy if exists "profiles_select_own" on public.profiles;
 create policy "profiles_select_own"
@@ -84,6 +90,10 @@ create table if not exists public.admins (
 );
 
 alter table public.admins enable row level security;
+
+-- Izin akses tabel admins.
+grant select on public.admins to authenticated;
+grant select, insert, update, delete on public.admins to service_role;
 
 -- Pengguna yang login boleh mengecek apakah username-nya ada di daftar admin.
 -- Username diambil dari user_metadata (diisi saat pendaftaran).

@@ -45,6 +45,7 @@
     if (!user || !MJAuth.isCloud()) return;
     hydrating = true;
     try {
+      await MJAuth.ensureProfileRow();
       const remote = await MJAuth.fetchCloudProgress();
       if (remote && typeof remote === 'object') {
         mergeProgress(remote);
