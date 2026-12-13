@@ -308,19 +308,41 @@ const Speech = (function () {
     }
 
     session.lang = 'zh-CN';
-    session.continuous = false;
+    session.continuous = true;
     session.interimResults = true;
     session.maxAlternatives = 3;
 
     let completed = false;
+    let finalText = '';
+    let confidence = 0;
+    let maxDurationTimer = null;
+    let silenceTimer = null;
+
+    function clearTimers() {
+      if (maxDurationTimer) window.clearTimeout(maxDurationTimer);
+      if (silenceTimer) window.clearTimeout(silenceTimer);
+      maxDurationTimer = null;
+      silenceTimer = null;
+    }
+
+    function stopAfterSilence() {
+      if (silenceTimer) window.clearTimeout(silenceTimer);
+      silenceTimer = window.setTimeout(function () {
+        try { session.stop(); } catch (e) { /* sesi mungkin sudah berakhir */ }
+      }, 1500);
+    }
+
     session.onstart = function () {
       if (callbacks.onState) callbacks.onState('listening');
+      maxDurationTimer = window.setTimeout(function () {
+        try { session.stop(); } catch (e) { /* sesi mungkin sudah berakhir */ }
+      }, 10000);
     };
 
     session.onresult = function (event) {
       let interim = '';
-      let finalText = '';
-      let confidence = 0;
+      let heardFinal = '';
+      let heardConfidence = 0;
 
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const res = event.results[i];
@@ -329,28 +351,37 @@ const Speech = (function () {
           if ((res[j].confidence || 0) > (best.confidence || 0)) best = res[j];
         }
         if (res.isFinal) {
-          finalText += best.transcript;
-          confidence = Math.max(confidence, best.confidence || 0);
+          heardFinal += best.transcript;
+          heardConfidence = Math.max(heardConfidence, best.confidence || 0);
         } else {
           interim += best.transcript;
         }
       }
 
       if (interim && callbacks.onState) callbacks.onState('interim', interim);
-      if (finalText && !completed) {
+      if (heardFinal && !completed) {
+        finalText += heardFinal;
+        confidence = Math.max(confidence, heardConfidence);
+        stopAfterSilence();
+      }
+    };
+
+    session.onerror = function (event) {
+      if (completed) return;
+      completed = true;
+      clearTimers();
+      if (callbacks.onError) callbacks.onError(event.error);
+    };
+
+    session.onend = function () {
+      clearTimers();
+      if (!completed && finalText) {
         completed = true;
         const result = analyze(target, finalText);
         result.confidence = Math.round(confidence * 100);
         if (callbacks.onResult) callbacks.onResult(result);
       }
-    };
-
-    session.onerror = function (event) {
-      if (callbacks.onError) callbacks.onError(event.error);
-    };
-
-    session.onend = function () {
-      if (callbacks.onState) callbacks.onState('idle');
+      if (!completed && callbacks.onState) callbacks.onState('idle');
     };
 
     try {

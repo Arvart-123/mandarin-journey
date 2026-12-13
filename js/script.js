@@ -620,7 +620,9 @@ const App = (function () {
     '</section>';
   }
 
-  function render() {
+  function render(options) {
+    const preserveScroll = !!(options && options.preserveScroll);
+    const scrollY = window.scrollY;
     resetDailyIfNeeded();
     const r = parseHash();
     const view = views[r.name] || views.dashboard;
@@ -642,11 +644,15 @@ const App = (function () {
       : (view.subtitle || '');
     setActiveNav(r.name);
 
-    host.innerHTML = '<div class="fade-in">' +
+    host.innerHTML = '<div' + (preserveScroll ? '' : ' class="fade-in"') + '>' +
       (needsAuth ? authRequiredHtml(r.name) : view.render(r.param)) +
       '</div>';
-    host.scrollTop = 0;
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    if (preserveScroll) {
+      window.scrollTo({ top: scrollY, behavior: 'auto' });
+    } else {
+      host.scrollTop = 0;
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
 
     if (!needsAuth && typeof view.after === 'function') view.after(r.param);
     updateChrome();
@@ -1346,7 +1352,8 @@ const App = (function () {
 
     if (attempt.status === 'listening') {
       return '<div class="feedback pending initial-practice-feedback" aria-live="polite">' +
-        '<b>🎤 Mendengarkan…</b>Ucapkan contoh ' + esc(it.pinyin) + ' (' + esc(it.id) + ').' +
+        '<b>🎤 Mendengarkan…</b>Ucapkan contoh ' + esc(it.pinyin) + ' (' + esc(it.id) +
+        '). Maksimal 10 detik; perekaman berhenti setelah jeda singkat.' +
         (attempt.interim ? '<div class="heard-box mt-8">' + esc(attempt.interim) + '</div>' : '') +
       '</div>';
     }
@@ -1375,19 +1382,19 @@ const App = (function () {
 
     if (syllable && syllable.initialOk === true) {
       return '<div class="feedback ok initial-practice-feedback" aria-live="polite">' +
-        '<b>✓ Konsonan ' + esc(it.p) + ' terdengar benar</b>' + heard +
+        '<b>✓ Kecocokan konsonan: 100%</b>Konsonan ' + esc(it.p) + ' sesuai target. ' + heard +
       '</div>';
     }
 
     if (syllable && syllable.initialOk === false) {
       return '<div class="feedback no initial-practice-feedback" aria-live="polite">' +
-        '<b>Belum tepat — target konsonan ' + esc(it.p) + '</b>' +
+        '<b>Kecocokan konsonan: 0% — belum tepat</b>Target konsonan ' + esc(it.p) + '. ' +
         heard + (heardInitial ? ' Konsonan yang terdengar: ' + esc(heardInitial) + '.' : '') +
       '</div>';
     }
 
     return '<div class="feedback no initial-practice-feedback" aria-live="polite">' +
-      '<b>Sistem belum bisa menilai konsonannya</b>' + heard + ' Coba ucapkan lebih jelas.' +
+      '<b>Kecocokan konsonan belum dapat dihitung</b>' + heard + ' Coba ucapkan lebih jelas.' +
     '</div>';
   }
 
@@ -1551,7 +1558,7 @@ const App = (function () {
           if (pinyinInitialPractice.initial === el.getAttribute('data-initial-practice') &&
               pinyinInitialPractice.status === 'listening') {
             stopInitialPractice();
-            render();
+            render({ preserveScroll: true });
             return;
           }
 
@@ -1576,11 +1583,11 @@ const App = (function () {
               if (state === 'listening' || state === 'interim') {
                 attempt.status = 'listening';
                 attempt.interim = text || '';
-                render();
+                render({ preserveScroll: true });
               } else if (state === 'idle' && attempt.status === 'listening') {
                 attempt.status = 'no-result';
                 attempt.session = null;
-                render();
+                render({ preserveScroll: true });
               }
             },
             onResult: function (result) {
@@ -1588,14 +1595,14 @@ const App = (function () {
               attempt.result = result;
               attempt.status = 'result';
               attempt.session = null;
-              render();
+              render({ preserveScroll: true });
             },
             onError: function (code) {
               if (pinyinInitialPractice !== attempt) return;
               attempt.error = Speech.errorMessage(code);
               attempt.status = 'error';
               attempt.session = null;
-              render();
+              render({ preserveScroll: true });
             }
           });
 
@@ -1605,7 +1612,7 @@ const App = (function () {
             attempt.error = 'Tidak bisa memulai mikrofon. Coba lagi.';
             attempt.status = 'error';
           }
-          render();
+          render({ preserveScroll: true });
         });
       });
     }
