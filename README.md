@@ -105,11 +105,11 @@ Skor akhir 0â€“100 dengan grade: Sempurna (â‰¥95), Sangat baik (â‰¥
 
 ## Deploy ke GitHub Pages
 
-Workflow `.github/workflows/deploy.yml` sudah disiapkan. Setelah repo di-push ke GitHub:
+Workflow `.github/workflows/deploy.yml` sudah disiapkan untuk mengaktifkan GitHub Pages dan menerbitkan situs dari branch `main`:
 
-1. Buka **Settings → Pages**.
-2. Pada **Source**, pilih **GitHub Actions**.
-3. Push ke branch `main` — situs otomatis ter-deploy.
+1. Pastikan workflow memiliki izin `pages: write` dan `id-token: write` (sudah dikonfigurasi).
+2. Push perubahan ke branch `main`; workflow akan mengaktifkan Pages jika belum aktif, lalu menerbitkan situs.
+3. Jika repository membatasi aktivasi otomatis, buka **Settings → Pages** dan pilih **GitHub Actions** sebagai **Source**, lalu jalankan ulang workflow.
 
 URL akan menjadi `https://<username>.github.io/<repo>/`.
 
