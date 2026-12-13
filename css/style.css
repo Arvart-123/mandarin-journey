@@ -2587,6 +2587,7 @@ img, svg { display: block; max-width: 100%; }
 .dict-nature { font-size: 11px; color: var(--ink-400); font-style: italic; }
 .dict-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
 .dict-fav.on { color: var(--gold-500); border-color: var(--gold-400); background: var(--gold-100); }
+.dict-stroke:hover { border-color: var(--gold-400); color: var(--gold-600); background: var(--gold-100); }
 
 .dict-block { margin-bottom: 20px; }
 .dict-block h3 { font-size: 13px; margin-bottom: 10px; color: var(--ink-500); text-transform: uppercase; letter-spacing: .06em; }

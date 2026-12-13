@@ -100,6 +100,9 @@
       '</div>' +
       '<div class="dict-actions">' +
         audioBtn(entry.simplified) +
+        '<button class="icon-btn dict-stroke" data-stroke="' + esc(entry.simplified) + '" ' +
+          'data-stroke-pinyin="' + esc(entry.pinyin) + '" data-stroke-meaning="' + esc(entry.definitions) + '" ' +
+          'title="Urutan gores" aria-label="Urutan gores ' + esc(entry.simplified) + '">✍️</button>' +
         '<button class="icon-btn dict-fav' + (fav ? ' on' : '') + '" data-dict-fav="' + esc(entry.simplified) + '" ' +
           'title="Favorit" aria-label="Favorit">' + (fav ? '★' : '☆') + '</button>' +
         '<button class="btn btn-ghost btn-sm" data-dict-detail="' + esc(entry.simplified) + '">Detail</button>' +
@@ -355,6 +358,9 @@
           '</div>' +
           '<div class="word-hero-actions">' +
             audioBtn(entry.simplified, 'lg') +
+            '<button class="btn btn-ghost btn-sm" data-stroke="' + esc(entry.simplified) + '" ' +
+              'data-stroke-pinyin="' + esc(entry.pinyin) + '" data-stroke-meaning="' + esc(entry.definitions) + '">' +
+              '✍️ Urutan gores</button>' +
             '<button class="btn ' + (fav ? 'btn-gold' : 'btn-ghost') + ' btn-sm" data-dict-fav="' +
               esc(entry.simplified) + '">' + (fav ? '★ Favorit' : '☆ Favorit') + '</button>' +
           '</div>' +
