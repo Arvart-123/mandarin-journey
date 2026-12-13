@@ -106,11 +106,9 @@ create policy "profiles_select_admin"
   );
 
 -- =========================================================
--- LANGKAH WAJIB: daftarkan username admin Anda
--- Ganti dengan username yang Anda pakai untuk login, lalu jalankan:
---
---   insert into public.admins (username) values ('affan')
---   on conflict (username) do nothing;
---
--- Username yang sama juga harus ditulis di `adminUsernames` pada js/config.js.
+-- Daftarkan username admin
+-- Username ini juga harus ada di `adminUsernames` pada js/config.js
 -- =========================================================
+
+insert into public.admins (username) values ('admin123')
+on conflict (username) do nothing;
