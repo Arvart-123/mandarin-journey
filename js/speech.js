@@ -336,7 +336,7 @@ const Speech = (function () {
       if (callbacks.onState) callbacks.onState('listening');
       maxDurationTimer = window.setTimeout(function () {
         try { session.stop(); } catch (e) { /* sesi mungkin sudah berakhir */ }
-      }, 10000);
+      }, 3000);
     };
 
     session.onresult = function (event) {
