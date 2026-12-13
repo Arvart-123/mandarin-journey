@@ -88,8 +88,11 @@
     const fav = inList(FAV_KEY, entry.simplified);
     const nature = natureLabel(entry.nature);
     const definitions = String(entry.definitions || '').split(' | ');
-    const visibleDefinitions = definitions.slice(0, 3).join(' | ');
-    const remainingDefinitions = definitions.length - 3;
+    const matchedDefinitions = entry.matchType === 'definition' && Array.isArray(entry.matchedDefinitions)
+      ? entry.matchedDefinitions
+      : definitions;
+    const visibleDefinitions = matchedDefinitions.slice(0, 3).join(' | ');
+    const remainingDefinitions = definitions.length - Math.min(matchedDefinitions.length, 3);
     return '<article class="dict-card" data-dict-entry="' + esc(entry.simplified) + '">' +
       '<div class="dict-main">' +
         '<div class="dict-hanzi">' + highlight(entry.simplified, query) + '</div>' +

@@ -219,8 +219,12 @@ const MJDict = (function () {
       for (let i = 0; i < DICT.length && results.length < limit * 3; i++) {
         const row = DICT[i];
         if (seen.has(i)) continue;
+        const definitionGroups = String(row[6] || '').split(' | ');
+        const matchedDefinitions = definitionGroups.filter(function (definition) {
+          return meaningPattern.test(definition);
+        });
         // Match whole glosses, not incidental mentions inside longer definitions.
-        if (meaningPattern.test(String(row[6] || ''))) {
+        if (matchedDefinitions.length) {
           seen.add(i);
           results.push({
             index: i,
@@ -231,6 +235,7 @@ const MJDict = (function () {
             nature: row[4] || '',
             frequency: row[5] || 0,
             definitions: row[6] || '',
+            matchedDefinitions: matchedDefinitions,
             matchType: 'definition'
           });
         }
