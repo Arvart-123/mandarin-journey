@@ -219,9 +219,9 @@ const MJDict = (function () {
       for (let i = 0; i < DICT.length && results.length < limit * 3; i++) {
         const row = DICT[i];
         if (seen.has(i)) continue;
-        const definitionGroups = String(row[6] || '').split(' | ');
-        const matchedDefinitions = definitionGroups.filter(function (definition) {
-          return meaningPattern.test(definition);
+        const definitionSenses = String(row[6] || '').split(/[|;]/);
+        const matchedDefinitions = definitionSenses.filter(function (definition) {
+          return meaningPattern.test(definition.trim());
         });
         // Match whole glosses, not incidental mentions inside longer definitions.
         if (matchedDefinitions.length) {
@@ -236,6 +236,9 @@ const MJDict = (function () {
             frequency: row[5] || 0,
             definitions: row[6] || '',
             matchedDefinitions: matchedDefinitions,
+            definitionRank: matchedDefinitions.some(function (definition) {
+              return definition.trim().toLowerCase() === q;
+            }) ? 0 : 1,
             matchType: 'definition'
           });
         }
@@ -249,6 +252,10 @@ const MJDict = (function () {
       const ra = rank[a.matchType] !== undefined ? rank[a.matchType] : 9;
       const rb = rank[b.matchType] !== undefined ? rank[b.matchType] : 9;
       if (ra !== rb) return ra - rb;
+      if (a.matchType === 'definition' && b.matchType === 'definition' &&
+          a.definitionRank !== b.definitionRank) {
+        return a.definitionRank - b.definitionRank;
+      }
       return (b.frequency || 0) - (a.frequency || 0);
     });
 
