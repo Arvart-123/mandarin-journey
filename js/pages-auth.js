@@ -20,11 +20,26 @@
     merged.daily = Object.assign({}, current.daily, saved.daily || {});
     merged.tone = Object.assign({}, current.tone, saved.tone || {});
     merged.speech = Object.assign({}, current.speech, saved.speech || {});
-    ['completed', 'learned', 'favorites', 'quizHistory', 'activity'].forEach(function (k) {
+    ['completed', 'learned', 'favorites'].forEach(function (k) {
       const a = Array.isArray(saved[k]) ? saved[k] : [];
       const b = Array.isArray(current[k]) ? current[k] : [];
-      merged[k] = a.length >= b.length ? a : b;
+      merged[k] = a.concat(b).filter(function (item, idx, arr) { return arr.indexOf(item) === idx; });
     });
+    function mergeByDate(key, limit) {
+      const a = Array.isArray(saved[key]) ? saved[key] : [];
+      const b = Array.isArray(current[key]) ? current[key] : [];
+      const seen = {};
+      merged[key] = a.concat(b).filter(function (item) {
+        const sig = JSON.stringify(item);
+        if (seen[sig]) return false;
+        seen[sig] = true;
+        return true;
+      }).sort(function (x, y) {
+        return String((y && y.date) || '').localeCompare(String((x && x.date) || ''));
+      }).slice(0, limit);
+    }
+    mergeByDate('quizHistory', 40);
+    mergeByDate('activity', 80);
     // Poin tidak boleh turun karena data lokal yang kosong menimpa data cloud.
     merged.points = Math.max(Number(current.points) || 0, Number(saved.points) || 0);
     App.state = merged;
@@ -215,7 +230,9 @@
   }
 
   function finishAuth(user, message) {
+    hydrating = true;
     applyUserProgress(user);
+    hydrating = false;
     App.updateChrome();
     App.toast(message || ('Selamat datang, ' + (user.name || 'Pelajar') + '!'), 'gold');
     App.go('dashboard');
@@ -291,9 +308,9 @@
   });
 
   /* ---------------- Simpan progres saat keluar halaman ---------------- */
-  App.onRouteLeave = function () {
+  App.onRouteLeave(function () {
     persistProgress();
-  };
+  });
 
   // Simpan ke akun setiap kali state berubah (debounce di dalam MJAuth)
   App.setSaveHook(function () {
@@ -306,7 +323,9 @@
   document.addEventListener('DOMContentLoaded', function () {
     const user = MJAuth.init();
     if (user) {
+      hydrating = true;
       applyUserProgress(user);
+      hydrating = false;
       App.updateChrome();
       App.render();
       syncFromCloud(user);
@@ -314,7 +333,9 @@
     MJAuth.onChange(function (next) {
       App.updateChrome();
       if (next) {
+        hydrating = true;
         applyUserProgress(next);
+        hydrating = false;
       } else if (/^#\/(dashboard|progress)(\/|$)/.test(location.hash)) {
         App.render();
       }

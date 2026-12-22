@@ -268,6 +268,22 @@ const MJDict = (function () {
     return list && list.length ? list[0] : null;
   }
 
+  /* Semua entri untuk satu kata (simplified + traditional), tanpa duplikat. */
+  function getEntries(word) {
+    const key = normalizeQuery(word);
+    const out = [];
+    const seen = new Set();
+    [bySimplified.get(key), byTraditional.get(key)].forEach(function (list) {
+      if (!list) return;
+      list.forEach(function (e) {
+        if (seen.has(e.index)) return;
+        seen.add(e.index);
+        out.push(e);
+      });
+    });
+    return out;
+  }
+
   function getCharacter(ch) {
     return byChar.get(ch) || null;
   }
@@ -370,6 +386,7 @@ const MJDict = (function () {
     isReady: isReady,
     search: search,
     getEntry: getEntry,
+    getEntries: getEntries,
     getCharacter: getCharacter,
     getRadical: getRadical,
     getRadicalByNumber: getRadicalByNumber,

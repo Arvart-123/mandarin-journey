@@ -196,7 +196,6 @@
     dictState.results = res.results;
     dictState.total = res.total;
     dictState.mode = res.mode;
-    pushHistory(HISTORY_KEY, q);
     renderDictResults();
   }
 
@@ -223,6 +222,7 @@
       if (!input || !host) return;
 
       MJDict.ensureLoaded().then(function () {
+        if (!document.body.contains(input)) return;
         const meta = MJDict.meta.dictionary || {};
         const metaEl = document.getElementById('dictMeta');
         if (metaEl) {
@@ -234,6 +234,7 @@
         input.disabled = false;
         renderDictResults();
       }).catch(function () {
+        if (!document.body.contains(host)) return;
         host.innerHTML = '<div class="dict-empty"><div class="dict-empty-ico">⚠️</div>' +
           '<h3>Gagal memuat kamus</h3><p>Periksa koneksi internet lalu muat ulang halaman.</p></div>';
       });
@@ -248,7 +249,9 @@
       input.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') {
           if (searchTimer) clearTimeout(searchTimer);
-          runSearch(input.value.trim());
+          const val = input.value.trim();
+          if (val) pushHistory(HISTORY_KEY, val);
+          runSearch(val);
         }
       });
 
@@ -309,29 +312,28 @@
       const host = document.getElementById('wordHost');
       if (!host) return;
       MJDict.ensureLoaded().then(function () {
+        if (!document.body.contains(host)) return;
         host.innerHTML = renderWordDetail(param);
-        bindWordFav();
+        bindWordFav(host);
       }).catch(function () {
+        if (!document.body.contains(host)) return;
         host.innerHTML = '<div class="dict-empty"><div class="dict-empty-ico">⚠️</div>' +
           '<h3>Gagal memuat data</h3><p>Periksa koneksi lalu muat ulang.</p></div>';
       });
     }
   });
 
-  function bindWordFav() {
-    const host = document.getElementById('app');
-    if (!host || host.dataset.wordFavBound) return;
-    host.dataset.wordFavBound = '1';
+  function bindWordFav(host) {
+    if (!host) return;
     host.addEventListener('click', function (e) {
       const fav = e.target.closest('[data-dict-fav]');
-      if (fav) {
-        const word = fav.getAttribute('data-dict-fav');
-        const on = toggleInList(FAV_KEY, word);
-        fav.classList.toggle('btn-gold', on);
-        fav.classList.toggle('btn-ghost', !on);
-        fav.textContent = on ? '★ Favorit' : '☆ Favorit';
-        App.toast(on ? 'Ditambahkan ke favorit' : 'Dihapus dari favorit', on ? 'gold' : '');
-      }
+      if (!fav) return;
+      const word = fav.getAttribute('data-dict-fav');
+      const on = toggleInList(FAV_KEY, word);
+      fav.classList.toggle('btn-gold', on);
+      fav.classList.toggle('btn-ghost', !on);
+      fav.textContent = on ? '★ Favorit' : '☆ Favorit';
+      App.toast(on ? 'Ditambahkan ke favorit' : 'Dihapus dari favorit', on ? 'gold' : '');
     });
   }
 
@@ -421,29 +423,35 @@
       const host = document.getElementById('charHost');
       if (!host) return;
       MJDict.ensureLoaded().then(function () {
+        if (!document.body.contains(host)) return;
         host.innerHTML = renderCharacterDetail(param);
-        bindHanziFav();
+        bindHanziFav(host);
+        const charInput = document.getElementById('charInput');
+        if (charInput) {
+          charInput.addEventListener('input', function () {
+            const v = charInput.value.trim();
+            if (v && MJDict.isHanzi(v)) App.go('character/' + encodeURIComponent(v.charAt(0)));
+          });
+        }
       }).catch(function () {
+        if (!document.body.contains(host)) return;
         host.innerHTML = '<div class="dict-empty"><div class="dict-empty-ico">⚠️</div>' +
           '<h3>Gagal memuat data</h3><p>Periksa koneksi lalu muat ulang.</p></div>';
       });
     }
   });
 
-  function bindHanziFav() {
-    const host = document.getElementById('app');
-    if (!host || host.dataset.hanziFavBound) return;
-    host.dataset.hanziFavBound = '1';
+  function bindHanziFav(host) {
+    if (!host) return;
     host.addEventListener('click', function (e) {
       const fav = e.target.closest('[data-hanzi-fav]');
-      if (fav) {
-        const ch = fav.getAttribute('data-hanzi-fav');
-        const on = toggleInList(HANZI_FAV_KEY, ch);
-        fav.classList.toggle('btn-gold', on);
-        fav.classList.toggle('btn-ghost', !on);
-        fav.textContent = on ? '★ Tersimpan' : '☆ Simpan';
-        App.toast(on ? 'Karakter disimpan' : 'Karakter dihapus', on ? 'gold' : '');
-      }
+      if (!fav) return;
+      const ch = fav.getAttribute('data-hanzi-fav');
+      const on = toggleInList(HANZI_FAV_KEY, ch);
+      fav.classList.toggle('btn-gold', on);
+      fav.classList.toggle('btn-ghost', !on);
+      fav.textContent = on ? '★ Tersimpan' : '☆ Simpan';
+      App.toast(on ? 'Karakter disimpan' : 'Karakter dihapus', on ? 'gold' : '');
     });
   }
 
@@ -633,6 +641,8 @@
       radFilter = { q: '', strokes: 'all', category: 'all' };
 
       MJDict.ensureLoaded().then(function () {
+        const lookupHost = document.getElementById('charLookup');
+        if (!document.body.contains(lookupHost)) return;
         const cats = {};
         MJDict.radicals.forEach(function (r) { cats[r.category] = (cats[r.category] || 0) + 1; });
         const strokeOptions = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17];
@@ -711,8 +721,10 @@
       const host = document.getElementById('radHost');
       if (!host) return;
       MJDict.ensureLoaded().then(function () {
+        if (!document.body.contains(host)) return;
         host.innerHTML = renderRadicalDetail(param);
       }).catch(function () {
+        if (!document.body.contains(host)) return;
         host.innerHTML = '<div class="dict-empty"><div class="dict-empty-ico">⚠️</div>' +
           '<h3>Gagal memuat data</h3><p>Periksa koneksi lalu muat ulang.</p></div>';
       });

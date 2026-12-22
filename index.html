@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0a2e22">
-<meta name="description" content="Mandarin Journey — platform belajar bahasa Mandarin interaktif berbahasa Indonesia, dari pemula hingga HSK 1.">
+<meta name="description" content="Mandarin Journey — platform belajar bahasa Mandarin interaktif berbahasa Indonesia, dari pemula hingga HSK 5.">
 <title>Mandarin Journey — Belajar Bahasa Mandarin dari Nol</title>
 
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=48">
+<link rel="stylesheet" href="css/style.css?v=50">
 </head>
 <body>
 
@@ -19,15 +19,17 @@
 
   <!-- ================= SIDEBAR ================= -->
   <aside class="sidebar" id="sidebar">
-    <a class="brand" href="#/dashboard">
-      <div class="brand-mark">学</div>
-      <div class="brand-text">
-        <span class="brand-name">Mandarin Journey</span>
-        <span class="brand-sub">Belajar dari nol</span>
-      </div>
+    <div class="brand">
+      <a class="brand-link" href="#/dashboard" aria-label="Mandarin Journey — Dashboard">
+        <div class="brand-mark">学</div>
+        <div class="brand-text">
+          <span class="brand-name">Mandarin Journey</span>
+          <span class="brand-sub">Belajar dari nol</span>
+        </div>
+      </a>
       <button class="sidebar-collapse" id="btnSidebarCollapse" type="button"
               aria-label="Sembunyikan menu" title="Sembunyikan menu">«</button>
-    </a>
+    </div>
 
     <nav id="sidebarNav" aria-label="Navigasi utama">
       <div class="nav-label">Belajar</div>
@@ -35,6 +37,7 @@
       <a class="nav-item" href="#/levels" data-route="levels"><span class="ico">🎓</span> Level</a>
       <a class="nav-item" href="#/materials" data-route="materials"><span class="ico">📚</span> Materi</a>
       <a class="nav-item" href="#/vocabulary" data-route="vocabulary"><span class="ico">📖</span> Kosakata</a>
+      <a class="nav-item" href="#/translate" data-route="translate"><span class="ico">🌐</span> Penerjemah</a>
       <a class="nav-item" href="#/dictionary" data-route="dictionary"><span class="ico">🔎</span> Kamus Mandarin</a>
       <a class="nav-item" href="#/radicals" data-route="radicals"><span class="ico">部首</span> Radikal</a>
       <a class="nav-item" href="#/pinyin" data-route="pinyin"><span class="ico">🔤</span> Konsonan &amp; Vokal</a>
@@ -114,19 +117,21 @@
 <script src="js/data-pinyin.js"></script>
 <script src="js/data-speech-targets.js"></script>
 <script src="js/data-merge.js"></script>
-<script src="js/dictionary.js?v=43"></script>
+<script src="js/dictionary.js?v=44"></script>
+<script src="js/translator.js?v=3"></script>
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
 <script src="assets/vendor/hanzi-writer.min.js"></script>
 <script src="js/stroke-order.js"></script>
-<script src="js/speech.js?v=47"></script>
-<script src="js/script.js?v=50"></script>
-<script src="js/pages.js"></script>
-<script src="js/pages-levels.js"></script>
-<script src="js/pages-speech.js"></script>
-<script src="js/pages-auth.js"></script>
+<script src="js/speech.js?v=48"></script>
+<script src="js/script.js?v=51"></script>
+<script src="js/pages.js?v=51"></script>
+<script src="js/pages-levels.js?v=51"></script>
+<script src="js/pages-speech.js?v=51"></script>
+<script src="js/pages-auth.js?v=51"></script>
 <script src="js/pages-admin.js"></script>
 <script src="js/pages-setup.js"></script>
-<script src="js/pages-dictionary.js?v=43"></script>
+<script src="js/pages-dictionary.js?v=44"></script>
+<script src="js/pages-translator.js?v=4"></script>
 </body>
 </html>

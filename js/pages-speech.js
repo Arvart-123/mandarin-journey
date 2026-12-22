@@ -29,11 +29,16 @@
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
+  function isSpeechRoute() {
+    return /^#\/speech(\/|$)/.test(location.hash || '');
+  }
+
   function ensureInit() {
     if (speechReady) return true;
     if (!Speech.isSupported()) return false;
     speechReady = Speech.init({
       onResult: function (result) {
+        if (!isSpeechRoute()) return;
         lastResult = result;
         isRecording = false;
         interimText = '';
@@ -41,11 +46,13 @@
         App.render();
       },
       onState: function (state, text) {
+        if (!isSpeechRoute()) return;
         if (state === 'listening') { isRecording = true; App.render(); }
         if (state === 'interim') { interimText = text; updateInterim(); }
         if (state === 'idle') { isRecording = false; App.render(); }
       },
       onError: function (code) {
+        if (!isSpeechRoute()) return;
         isRecording = false;
         App.toast(Speech.errorMessage(code), 'err');
         App.render();
@@ -53,6 +60,15 @@
     });
     return speechReady;
   }
+
+  App.onRouteLeave(function (from) {
+    if (from !== 'speech') return;
+    if (speechReady) {
+      try { Speech.stop(); } catch (e) { /* abaikan */ }
+    }
+    isRecording = false;
+    interimText = '';
+  });
 
   function updateInterim() {
     const el = document.getElementById('speechInterim');

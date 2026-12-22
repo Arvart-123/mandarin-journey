@@ -46,6 +46,10 @@ js/pages-speech.js                Halaman Latihan Bicara
 js/pages-auth.js                  Halaman Login & Register
 js/pages-admin.js                 Panel admin: daftar pengguna terdaftar
 js/pages-setup.js                 Halaman setup Supabase (tempel URL + anon key)
+js/dictionary.js                  Mesin kamus & hanzi (indeks, pencarian, relasi)
+js/translator.js                  Mesin penerjemah ID <-> ZH (kamus lokal + MyMemory online)
+js/pages-translator.js            Halaman Penerjemah (kata, frasa, kalimat, riwayat)
+js/pages-dictionary.js            Halaman Kamus, Detail Kosakata, Character Breakdown, Radikal
 
 supabase/schema.sql               Skema tabel profiles + RLS untuk Supabase
 
@@ -69,6 +73,7 @@ assets/favicon.svg                Ikon aplikasi
 | **Percakapan** | 28 dialog dengan Hanzi, pinyin, terjemahan, audio per baris |
 | **Progres** | Progress per level & kategori, riwayat aktivitas, riwayat quiz, akurasi bicara |
 | **Kamus Mandarin** | 125.717 entri CC-CIDICT — cari Hanzi, pinyin (bernada/tanpa nada), arti Indonesia; riwayat, favorit, detail kosakata, urutan gores |
+| **Penerjemah** | Indonesia ⇄ Mandarin dengan deteksi bahasa otomatis: kata/frasa memakai kamus lokal 125.717 entri (offline), kalimat memakai MyMemory online dengan cadangan susunan kata offline; terjemahan berjalan otomatis saat mengetik, plus pinyin, rincian kata, audio, urutan gores, salin, favorit, riwayat 8 terakhir |
 | **Radikal** | 214 radikal Kangxi — filter goresan & kategori, daftar karakter terkait, pencarian karakter |
 | **Character Breakdown** | Analisis struktur karakter, komponen pembentuk, radikal, dan kosakata terkait |
 | **Login / Register** | Akun username + password, progres tersimpan per akun, mode cloud atau lokal |
@@ -78,7 +83,7 @@ assets/favicon.svg                Ikon aplikasi
 ## Navigasi & layout
 
 - **Desktop/tablet lebar** — sidebar tetap di kiri. Klik tombol **☰** di topbar atau **«** di dalam sidebar untuk menyembunyikan/menampilkan menu. Pilihan disimpan di LocalStorage (`mj-sidebar-hidden`).
-- **Tablet/HP (≤900px)** — sidebar berubah menjadi drawer geser. Tombol **☰** membuka drawer, klik area gelap di luar drawer atau tekan **Esc** untuk menutup. Navigasi bawah tetap tersedia.
+- **Tablet/HP (≤900px)** — sidebar berubah menjadi drawer geser. Tombol **☰** membuka drawer, klik area gelap di luar drawer atau tekan **Esc** untuk menutup. Navigasi utama memakai drawer di mobile (tanpa bottom nav).
 - Layout memakai **flexbox** (`display: flex`) sehingga area konten otomatis mengisi sisa lebar tanpa overflow horizontal.
 
 ## Akun & database

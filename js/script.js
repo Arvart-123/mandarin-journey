@@ -9,6 +9,7 @@ const App = (function () {
   /* ---------------- Konstanta ---------------- */
   const STORAGE_KEY = 'mandarin-journey-v1';
   const DEFAULT_GOAL = 20;
+  const routeLeaveHooks = [];
 
   /* ---------------- Utilitas ---------------- */
   const esc = function (s) {
@@ -219,38 +220,52 @@ const App = (function () {
 
   function hasChineseVoice() { return !!zhVoice; }
 
-  function speak(text, btn) {
+  function speak(text, btn, done) {
+    const finished = typeof done === 'function' ? done : null;
     if (!('speechSynthesis' in window)) {
       toast('Browser ini tidak mendukung audio pelafalan.', 'err');
+      if (finished) finished(false);
       return;
     }
 
     loadVoices();
-
-    if (!zhVoice) {
-      if (!warnedNoVoice) {
-        warnedNoVoice = true;
-        toast('Suara Mandarin belum terpasang. Buka di Chrome/Edge, atau tambahkan paket suara Mandarin di Windows.', 'err');
-      }
-      return;
-    }
-
     window.speechSynthesis.cancel();
 
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = 'zh-CN';
     utter.rate = 0.82;
     utter.pitch = 1;
-    utter.voice = zhVoice;
+    if (zhVoice) utter.voice = zhVoice;
 
-    if (btn) {
-      btn.classList.add('playing');
-      const done = function () { btn.classList.remove('playing'); };
-      utter.onend = done;
-      utter.onerror = done;
+    let settled = false;
+    const settle = function (ok) {
+      if (settled) return;
+      settled = true;
+      if (btn) btn.classList.remove('playing');
+      if (finished) finished(ok);
+    };
+
+    if (btn) btn.classList.add('playing');
+    utter.onend = function () { settle(true); };
+    utter.onerror = function (ev) {
+      if (!zhVoice && !warnedNoVoice) {
+        warnedNoVoice = true;
+        toast('Suara Mandarin belum terpasang. Buka di Chrome/Edge, atau tambahkan paket suara Mandarin di perangkatmu.', 'err');
+      }
+      settle(false);
+    };
+
+    try {
+      window.speechSynthesis.speak(utter);
+    } catch (e) {
+      settle(false);
+      return;
     }
 
-    window.speechSynthesis.speak(utter);
+    // Sebagian browser mobile tidak memicu onend; jangan sampai antrean audio macet.
+    window.setTimeout(function () {
+      if (!settled) settle(false);
+    }, Math.max(2600, String(text || '').length * 450 + 1800));
   }
 
   /* ---------------- Urutan Gores ---------------- */
@@ -562,22 +577,49 @@ const App = (function () {
     let hidden = false;
     try { hidden = localStorage.getItem(SIDEBAR_KEY) === '1'; } catch (e) { hidden = false; }
     if (!isMobileNav()) setSidebarHidden(hidden);
+    else {
+      const b = document.getElementById('btnSidebar');
+      if (b) b.setAttribute('aria-expanded', 'false');
+    }
 
     const toggle = document.getElementById('btnSidebar');
     if (toggle) toggle.addEventListener('click', toggleSidebar);
 
     const collapse = document.getElementById('btnSidebarCollapse');
-    if (collapse) collapse.addEventListener('click', function () { setSidebarHidden(true); });
+    if (collapse) collapse.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      setSidebarHidden(true);
+    });
 
     const scrim = document.getElementById('sidebarScrim');
     if (scrim) scrim.addEventListener('click', function () { openSidebarDrawer(false); });
+
+    // Di mobile, klik tautan navigasi (termasuk rute yang sedang aktif) menutup drawer.
+    const sidebar = document.getElementById('sidebar');
+    if (sidebar) sidebar.addEventListener('click', function (e) {
+      if (!isMobileNav()) return;
+      if (e.target.closest('a')) openSidebarDrawer(false);
+    });
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') openSidebarDrawer(false);
     });
 
+    let wasMobile = isMobileNav();
     window.addEventListener('resize', function () {
-      if (!isMobileNav()) openSidebarDrawer(false);
+      const nowMobile = isMobileNav();
+      if (!nowMobile) {
+        openSidebarDrawer(false);
+        if (wasMobile) {
+          let stored = false;
+          try { stored = localStorage.getItem(SIDEBAR_KEY) === '1'; } catch (e) { stored = false; }
+          setSidebarHidden(stored);
+        }
+      } else {
+        openSidebarDrawer(false);
+      }
+      wasMobile = nowMobile;
     });
   }
 
@@ -629,8 +671,11 @@ const App = (function () {
     const host = document.getElementById('app');
     if (!host) return;
 
-    if (currentRoute && currentRoute !== r.name && typeof App.onRouteLeave === 'function') {
-      App.onRouteLeave(currentRoute, r.name);
+    if (currentRoute && currentRoute !== r.name) {
+      const from = currentRoute;
+      routeLeaveHooks.forEach(function (fn) {
+        try { fn(from, r.name); } catch (err) { /* hook tidak boleh menghentikan navigasi */ }
+      });
     }
     currentRoute = r.name;
 
@@ -1346,6 +1391,10 @@ const App = (function () {
     if (active.session) active.session.stop();
   }
 
+  routeLeaveHooks.push(function (from) {
+    if (from === 'pinyin') stopInitialPractice();
+  });
+
   function renderInitialPractice(it) {
     const attempt = pinyinInitialPractice;
     if (attempt.initial !== it.p) return '';
@@ -1655,10 +1704,10 @@ const App = (function () {
           '</div>' +
           '<div class="stack gap-8">' +
             group.items.map(function (it) {
-              return '<div class="row gap-12" style="padding:9px 12px;border-radius:11px;background:var(--green-50);border:1px solid #e4efe9">' +
+              return '<div class="tone-pair-row">' +
                 '<span class="hanzi" style="font-size:22px;min-width:34px">' + esc(it.hanzi) + '</span>' +
                 '<span class="pinyin" style="min-width:56px">' + esc(it.pinyin) + '</span>' +
-                '<span class="small" style="flex:1">' + esc(it.id) + '</span>' +
+                '<span class="small tone-pair-text">' + esc(it.id) + '</span>' +
                 '<span class="badge ' + (it.tone === 1 ? 'gray' : it.tone === 2 ? 'blue' : it.tone === 3 ? '' : 'gold') + '">Nada ' + it.tone + '</span>' +
                 audioBtn(it.hanzi, 'sm') +
               '</div>';
@@ -1683,7 +1732,7 @@ const App = (function () {
 
       '<div class="section-head"><div><h2 style="font-size:17px">Perbedaan pengucapan</h2>' +
         '<p>Kelompok suku kata yang paling sering membingungkan pemula</p></div></div>' +
-      '<div class="grid-2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">' + pairs + '</div>' +
+      '<div class="grid-2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px">' + pairs + '</div>' +
 
       '<div class="card card-pad mt-24">' +
         '<h3 style="font-size:15px;margin-bottom:10px">Cara berlatih yang efektif</h3>' +
@@ -1804,8 +1853,8 @@ const App = (function () {
     render: render,
     go: go,
     register: register,
-    onRouteLeave: function (from) {
-      if (from === 'pinyin') stopInitialPractice();
+    onRouteLeave: function (fn) {
+      if (typeof fn === 'function') routeLeaveHooks.push(fn);
     },
     views: views,
     esc: esc,

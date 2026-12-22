@@ -118,8 +118,8 @@
       matchSet: pick(MATCH_SETS),
       matchState: null
     };
-    App.go('quiz');
-    App.render();
+    if (location.hash === '#/quiz') App.render();
+    else App.go('quiz');
   }
 
   function quizIntro() {
@@ -455,9 +455,9 @@
   }
 
   /* ---------- Registrasi view quiz ---------- */
-  App.onRouteLeave = function (from) {
+  App.onRouteLeave(function (from) {
     if (from === 'quiz') session = null;
-  };
+  });
 
   App.register('quiz', {
     title: 'Quiz & Latihan',
@@ -608,6 +608,18 @@
      VIEW: Conversation
      ========================================================= */
   let activeConv = CONVERSATIONS[0].id;
+  let playAllToken = 0;
+
+  function stopConversationPlayback() {
+    playAllToken += 1;
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) { /* abaikan */ }
+    }
+  }
+
+  App.onRouteLeave(function (from) {
+    if (from === 'conversation') stopConversationPlayback();
+  });
 
   App.register('conversation', {
     title: 'Percakapan',
@@ -622,6 +634,10 @@
           '<p>Pilih level lain atau tampilkan semua level.</p>' +
           '<button class="btn btn-primary btn-sm mt-16" data-goto="levels">Pilih level</button></div>';
       }
+
+      // Samakan pilihan aktif dengan dialog yang benar-benar ditampilkan
+      // agar tombol "Putar semua" tidak memutar dialog lain.
+      if (activeConv !== conv.id) activeConv = conv.id;
 
       const list = pool.map(function (c) {
         return '<button class="conv-item' + (c.id === conv.id ? ' active' : '') + '" data-conv="' + c.id + '">' +
@@ -671,6 +687,7 @@
       App.bindLevelChips();
       document.querySelectorAll('[data-conv]').forEach(function (el) {
         el.addEventListener('click', function () {
+          stopConversationPlayback();
           activeConv = el.getAttribute('data-conv');
           App.render();
         });
@@ -681,12 +698,25 @@
         playAll.addEventListener('click', function () {
           const conv = CONVERSATIONS.find(function (c) { return c.id === activeConv; });
           if (!conv) return;
+          stopConversationPlayback();
+          const token = playAllToken;
           let i = 0;
+          let failures = 0;
           const nextLine = function () {
-            if (i >= conv.lines.length) return;
+            if (token !== playAllToken) return;
+            if (i >= conv.lines.length) {
+              App.toast('Pemutaran percakapan selesai');
+              return;
+            }
             const line = conv.lines[i++];
-            App.speak(line.hanzi);
-            setTimeout(nextLine, 2600);
+            App.speak(line.hanzi, null, function (ok) {
+              if (token !== playAllToken) return;
+              if (!ok) {
+                failures += 1;
+                if (failures >= 2) return; // suara tidak tersedia, hentikan antrean
+              }
+              window.setTimeout(nextLine, 250);
+            });
           };
           nextLine();
           App.toast('Memutar seluruh percakapan');

@@ -90,11 +90,11 @@
         '<h3 style="font-size:15px;margin-bottom:12px">Standar kosakata HSK</h3>' +
         '<div class="stack gap-8">' +
           LEVELS.map(function (lv) {
-            return '<div class="row gap-12" style="padding:9px 12px;border-radius:11px;background:var(--green-50)">' +
+            return '<div class="level-std-row">' +
               '<span style="font-size:16px">' + lv.icon + '</span>' +
-              '<b class="small" style="flex:0 0 96px">' + esc(lv.short) + '</b>' +
+              '<b class="small level-std-name">' + esc(lv.short) + '</b>' +
               '<span class="small muted grow">' + lv.vocabTarget + ' kosakata</span>' +
-              '<span class="tiny muted" style="text-align:right;max-width:52%">' + esc(lv.grammar) + '</span>' +
+              '<span class="tiny muted level-std-grammar">' + esc(lv.grammar) + '</span>' +
             '</div>';
           }).join('') +
         '</div>' +
