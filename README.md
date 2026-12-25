@@ -73,7 +73,7 @@ assets/favicon.svg                Ikon aplikasi
 | **Percakapan** | 28 dialog dengan Hanzi, pinyin, terjemahan, audio per baris |
 | **Progres** | Progress per level & kategori, riwayat aktivitas, riwayat quiz, akurasi bicara |
 | **Kamus Mandarin** | 125.717 entri CC-CIDICT — cari Hanzi, pinyin (bernada/tanpa nada), arti Indonesia; riwayat, favorit, detail kosakata, urutan gores |
-| **Penerjemah** | Indonesia ⇄ Mandarin dengan deteksi bahasa otomatis: kata/frasa memakai kamus lokal 125.717 entri (offline), kalimat memakai MyMemory online dengan cadangan susunan kata offline; terjemahan berjalan otomatis saat mengetik, plus pinyin, rincian kata, audio, urutan gores, salin, favorit, riwayat 8 terakhir |
+| **Penerjemah** | Indonesia ⇄ Mandarin dengan deteksi bahasa otomatis: kata/frasa dan waktu/tanggal/tahun memakai padanan lokal (offline), kalimat memakai MyMemory online dengan cadangan susunan kata offline; terjemahan berjalan otomatis saat mengetik, plus pinyin, rincian kata, audio, urutan gores, salin, favorit, riwayat 8 terakhir |
 | **Radikal** | 214 radikal Kangxi — filter goresan & kategori, daftar karakter terkait, pencarian karakter |
 | **Character Breakdown** | Analisis struktur karakter, komponen pembentuk, radikal, dan kosakata terkait |
 | **Login / Register** | Akun username + password, progres tersimpan per akun, mode cloud atau lokal |

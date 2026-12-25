@@ -578,6 +578,179 @@ const MJTranslate = (function () {
     return null;
   }
 
+  /* ---------------- Tanggal dan waktu Indonesia → Mandarin ---------------- */
+  const DIGIT_ZH = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  const DIGIT_PY = ['líng', 'yī', 'èr', 'sān', 'sì', 'wǔ', 'liù', 'qī', 'bā', 'jiǔ'];
+  const MONTHS = {
+    januari: 1, februari: 2, maret: 3, april: 4, mei: 5, juni: 6,
+    juli: 7, agustus: 8, september: 9, oktober: 10, november: 11, desember: 12
+  };
+  const CALENDAR_WORDS = {
+    'hari ini': ['今天', 'jīn tiān'], 'besok': ['明天', 'míng tiān'], 'lusa': ['后天', 'hòu tiān'],
+    'kemarin': ['昨天', 'zuó tiān'], 'kemarin lusa': ['前天', 'qián tiān'],
+    'minggu ini': ['这周', 'zhè zhōu'], 'minggu depan': ['下周', 'xià zhōu'], 'minggu lalu': ['上周', 'shàng zhōu'],
+    'bulan ini': ['这个月', 'zhè ge yuè'], 'bulan depan': ['下个月', 'xià ge yuè'], 'bulan lalu': ['上个月', 'shàng ge yuè'],
+    'tahun ini': ['今年', 'jīn nián'], 'tahun depan': ['明年', 'míng nián'], 'tahun lalu': ['去年', 'qù nián'],
+    'senin': ['星期一', 'xīng qī yī'], 'selasa': ['星期二', 'xīng qī èr'], 'rabu': ['星期三', 'xīng qī sān'],
+    'kamis': ['星期四', 'xīng qī sì'], 'jumat': ['星期五', 'xīng qī wǔ'], 'sabtu': ['星期六', 'xīng qī liù'],
+    'minggu': ['星期日', 'xīng qī rì']
+  };
+  const TIME_PERIODS = {
+    pagi: ['早上', 'zǎo shang'], siang: ['中午', 'zhōng wǔ'],
+    sore: ['下午', 'xià wǔ'], malam: ['晚上', 'wǎn shang'],
+    'tengah malam': ['凌晨', 'líng chén']
+  };
+
+  function chineseNumber(value, liangForTwo) {
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < 0 || n > 99) return null;
+    if (n < 10) {
+      if (liangForTwo && n === 2) return { zh: '两', py: 'liǎng' };
+      return { zh: DIGIT_ZH[n], py: DIGIT_PY[n] };
+    }
+    const tens = Math.floor(n / 10);
+    const ones = n % 10;
+    const tensZh = tens === 1 ? '十' : DIGIT_ZH[tens] + '十';
+    const tensPy = tens === 1 ? 'shí' : DIGIT_PY[tens] + ' shí';
+    return {
+      zh: tensZh + (ones ? DIGIT_ZH[ones] : ''),
+      py: tensPy + (ones ? ' ' + DIGIT_PY[ones] : '')
+    };
+  }
+
+  function yearInChinese(year) {
+    return {
+      zh: String(year).split('').map(function (digit) { return DIGIT_ZH[Number(digit)]; }).join(''),
+      py: String(year).split('').map(function (digit) { return DIGIT_PY[Number(digit)]; }).join(' ')
+    };
+  }
+
+  function validDate(year, month, day) {
+    if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+    if (!year) return true;
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  }
+
+  function formatChineseDate(year, month, day) {
+    const zh = [];
+    const pinyin = [];
+    if (year) {
+      const y = yearInChinese(year);
+      zh.push(y.zh + '年');
+      pinyin.push(y.py + ' nián');
+    }
+    if (month) {
+      const m = chineseNumber(month);
+      zh.push(m.zh + '月');
+      pinyin.push(m.py + ' yuè');
+    }
+    if (day) {
+      const d = chineseNumber(day);
+      zh.push(d.zh + '日');
+      pinyin.push(d.py + ' rì');
+    }
+    return { zh: zh.join(''), pinyin: pinyin.join(' ') };
+  }
+
+  function translateIdDateTime(text) {
+    const q = String(text || '').toLowerCase().normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9\s/.:!-]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/^[.,!?;:\s]+|[.,!?;:\s]+$/g, '')
+      .trim();
+    if (!q) return null;
+    if (CALENDAR_WORDS[q]) return { zh: CALENDAR_WORDS[q][0], pinyin: CALENDAR_WORDS[q][1] };
+
+    const dateTimeMatch = q.match(/^(.+?)\s+(?:jam|pukul)\s+(.+)$/);
+    if (dateTimeMatch) {
+      const date = translateIdDateTime(dateTimeMatch[1]);
+      const time = translateIdDateTime('jam ' + dateTimeMatch[2]);
+      if (date && time) return { zh: date.zh + ' ' + time.zh, pinyin: date.pinyin + ' ' + time.pinyin };
+    }
+
+    const monthName = Object.keys(MONTHS).join('|');
+    let match = q.match(new RegExp('^(?:tanggal\\s+)?(\\d{1,2})\\s+(' + monthName + ')(?:\\s+(\\d{4}))?$'));
+    if (match) {
+      const day = Number(match[1]);
+      const month = MONTHS[match[2]];
+      const year = match[3] ? Number(match[3]) : null;
+      if (validDate(year, month, day)) return formatChineseDate(year, month, day);
+      return null;
+    }
+
+    match = q.match(new RegExp('^(?:(' + monthName + ')\\s+(\\d{1,2})|(?:tanggal\\s+)?(\\d{1,2})\\s+(' + monthName + '))(?:\\s+(\\d{4}))?$'));
+    if (match) {
+      const month = MONTHS[match[1] || match[4]];
+      const day = Number(match[2] || match[3]);
+      const year = match[5] ? Number(match[5]) : null;
+      if (validDate(year, month, day)) return formatChineseDate(year, month, day);
+      return null;
+    }
+
+    match = q.match(/^(?:tanggal\s+)?(\d{1,2})[/. -](\d{1,2})[/. -](\d{2,4})$/);
+    if (match) {
+      const day = Number(match[1]);
+      const month = Number(match[2]);
+      let year = Number(match[3]);
+      if (year < 100) year += year < 50 ? 2000 : 1900;
+      if (validDate(year, month, day)) return formatChineseDate(year, month, day);
+      return null;
+    }
+
+    match = q.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (match) {
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+      if (validDate(year, month, day)) return formatChineseDate(year, month, day);
+      return null;
+    }
+
+    match = q.match(/^(?:tahun\s+)?(1\d{3}|2\d{3})$/);
+    if (match) {
+      const year = yearInChinese(Number(match[1]));
+      return { zh: year.zh + '年', pinyin: year.py + ' nián' };
+    }
+
+    if (MONTHS[q]) {
+      const month = chineseNumber(MONTHS[q]);
+      return { zh: month.zh + '月', pinyin: month.py + ' yuè' };
+    }
+
+    match = q.match(/^(?:(?:jam|pukul)\s*)?(\d{1,2})(?::|\.)(\d{1,2})(?:\s+(pagi|siang|sore|malam|tengah malam))?$/);
+    if (match) {
+      const hour = Number(match[1]);
+      const minute = Number(match[2]);
+      if (hour > 23 || minute > 59) return null;
+      const period = match[3] ? TIME_PERIODS[match[3]] : null;
+      const displayHour = period && hour > 12 ? hour - 12 : hour;
+      const h = chineseNumber(displayHour, true);
+      const m = chineseNumber(minute);
+      const minuteZh = minute === 30 ? '半' : (minute === 0 ? '整' : (minute < 10 ? '零' + m.zh : m.zh) + '分');
+      const minutePy = minute === 30 ? 'bàn' : (minute === 0 ? 'zhěng' : (minute < 10 ? 'líng ' : '') + m.py + ' fēn');
+      return {
+        zh: (period ? period[0] : '') + h.zh + '点' + minuteZh,
+        pinyin: (period ? period[1] + ' ' : '') + h.py + ' diǎn ' + minutePy
+      };
+    }
+
+    match = q.match(/^(?:jam|pukul)\s*(\d{1,2})(?:\s+(pagi|siang|sore|malam|tengah malam))?$/);
+    if (match) {
+      const hour = Number(match[1]);
+      if (hour > 23) return null;
+      const period = match[2] ? TIME_PERIODS[match[2]] : null;
+      const displayHour = period && hour > 12 ? hour - 12 : hour;
+      const h = chineseNumber(displayHour, true);
+      return {
+        zh: (period ? period[0] : '') + h.zh + '点',
+        pinyin: (period ? period[1] + ' ' : '') + h.py + ' diǎn'
+      };
+    }
+    return null;
+  }
+
   /* ---------------- Online (MyMemory) ---------------- */
   function decodeEntities(text) {
     return String(text || '')
@@ -620,6 +793,7 @@ const MJTranslate = (function () {
     pinyinForChinese: pinyinForChinese,
     phraseById: phraseById,
     phraseByZh: phraseByZh,
+    translateIdDateTime: translateIdDateTime,
     onlineTranslate: onlineTranslate
   };
 })();

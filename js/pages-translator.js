@@ -416,6 +416,15 @@
   }
 
   async function runIdToZh(text, seq, signal, usedDir) {
+    const dateTime = MJTranslate.translateIdDateTime(text);
+    if (dateTime) {
+      finish(seq, usedDir, {
+        kind: 'phrase', source: 'phrase', mainText: dateTime.zh, mainPinyin: dateTime.pinyin,
+        tokens: [], note: 'Waktu dan tanggal diterjemahkan dengan format Mandarin.'
+      });
+      return;
+    }
+
     const preferred = preferredIdToZh(text);
     if (preferred) {
       finish(seq, usedDir, {
