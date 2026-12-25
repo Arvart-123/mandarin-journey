@@ -398,7 +398,33 @@
     return true;
   }
 
+  function preferredIdToZh(text) {
+    const q = MJTranslate.normalizeIndonesian(text);
+    const preferred = {
+      'saya mau makan': ['我想吃饭', 'wǒ xiǎng chī fàn'],
+      'aku mau makan': ['我想吃饭', 'wǒ xiǎng chī fàn'],
+      'saya ingin makan': ['我想吃饭', 'wǒ xiǎng chī fàn'],
+      'aku ingin makan': ['我想吃饭', 'wǒ xiǎng chī fàn'],
+      'saya mau minum': ['我想喝', 'wǒ xiǎng hē'],
+      'aku mau minum': ['我想喝', 'wǒ xiǎng hē'],
+      'saya ingin minum': ['我想喝', 'wǒ xiǎng hē'],
+      'aku ingin minum': ['我想喝', 'wǒ xiǎng hē'],
+      'saya mau makan nasi': ['我想吃米饭', 'wǒ xiǎng chī mǐ fàn'],
+      'saya ingin makan nasi': ['我想吃米饭', 'wǒ xiǎng chī mǐ fàn']
+    };
+    return preferred[q] || null;
+  }
+
   async function runIdToZh(text, seq, signal, usedDir) {
+    const preferred = preferredIdToZh(text);
+    if (preferred) {
+      finish(seq, usedDir, {
+        kind: 'phrase', source: 'phrase', mainText: preferred[0], mainPinyin: preferred[1],
+        tokens: [], note: 'Frasa pilihan yang umum dipakai sehari-hari.'
+      });
+      return;
+    }
+
     const phrase = MJTranslate.phraseById(text);
     if (phrase) {
       finish(seq, usedDir, {
