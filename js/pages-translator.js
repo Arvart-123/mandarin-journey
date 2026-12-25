@@ -480,6 +480,7 @@
     if (seq !== requestSeq) return;
 
     if (online) {
+      online = MJTranslate.replaceDateTimesInTranslation(text, online);
       let tokens = [];
       let pinyin = '';
       if (dictOk) {

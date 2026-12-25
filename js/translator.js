@@ -334,7 +334,7 @@ const MJTranslate = (function () {
       .replace(/[“”"'‘’]/g, ' ')
       .replace(/[^a-z0-9\s.,!?:;-]/g, ' ');
     const out = [];
-    const re = /[a-z0-9]+(?:-[a-z0-9]+)*|[.,!?:;]/g;
+    const re = /\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.]\d{1,2}[/.]\d{2,4}|\d{1,2}[:.]\d{1,2}|[a-z0-9]+(?:-[a-z0-9]+)*|[.,!?:;]/g;
     let m;
     while ((m = re.exec(cleaned))) out.push(m[0]);
     return out;
@@ -411,6 +411,26 @@ const MJTranslate = (function () {
       while (j < tokens.length && !PUNCT_TO_ZH[tokens[j]]) { run.push(tokens[j]); j++; }
       let k = 0;
       while (k < run.length) {
+        let dateTimeMatch = null;
+        for (let len = Math.min(5, run.length - k); len >= 1; len--) {
+          const phrase = run.slice(k, k + len).join(' ');
+          const translated = translateIdDateTime(phrase);
+          if (translated) {
+            dateTimeMatch = { len: len, text: phrase, translation: translated };
+            break;
+          }
+        }
+        if (dateTimeMatch) {
+          zhText += dateTimeMatch.translation.zh;
+          pinyinParts.push(dateTimeMatch.translation.pinyin);
+          out.push({
+            id: dateTimeMatch.text, zh: dateTimeMatch.translation.zh,
+            pinyin: dateTimeMatch.translation.pinyin, kind: 'datetime'
+          });
+          k += dateTimeMatch.len;
+          continue;
+        }
+
         const match = longestMapMatch(run, k, MULTI_ID);
         if (match) {
           zhText += match.val[0];
@@ -583,7 +603,9 @@ const MJTranslate = (function () {
   const DIGIT_PY = ['líng', 'yī', 'èr', 'sān', 'sì', 'wǔ', 'liù', 'qī', 'bā', 'jiǔ'];
   const MONTHS = {
     januari: 1, februari: 2, maret: 3, april: 4, mei: 5, juni: 6,
-    juli: 7, agustus: 8, september: 9, oktober: 10, november: 11, desember: 12
+    juli: 7, agustus: 8, september: 9, oktober: 10, november: 11, desember: 12,
+    january: 1, february: 2, march: 3, may: 5, june: 6, july: 7,
+    august: 8, december: 12
   };
   const CALENDAR_WORDS = {
     'hari ini': ['今天', 'jīn tiān'], 'besok': ['明天', 'míng tiān'], 'lusa': ['后天', 'hòu tiān'],
@@ -627,9 +649,9 @@ const MJTranslate = (function () {
 
   function validDate(year, month, day) {
     if (month < 1 || month > 12 || day < 1 || day > 31) return false;
-    if (!year) return true;
-    const date = new Date(Date.UTC(year, month - 1, day));
-    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+    const validationYear = year || 2000;
+    const date = new Date(Date.UTC(validationYear, month - 1, day));
+    return date.getUTCFullYear() === validationYear && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
   }
 
   function formatChineseDate(year, month, day) {
@@ -751,6 +773,47 @@ const MJTranslate = (function () {
     return null;
   }
 
+  function replaceDateTimesInTranslation(sourceText, translatedText) {
+    const source = String(sourceText || '');
+    let output = String(translatedText || '');
+    const timePattern = /\b(?:(?:jam|pukul)\s*)?(\d{1,2}(?::|\.)\d{1,2})(?:\s+(?:pagi|siang|sore|malam|tengah malam))?/gi;
+    let match;
+    while ((match = timePattern.exec(source))) {
+      const translated = translateIdDateTime(match[1]);
+      if (translated) output = output.split(match[1]).join(translated.zh);
+    }
+
+    const monthName = Object.keys(MONTHS).join('|');
+    const datePatterns = [
+      new RegExp('\\b(?:tanggal\\s+)?\\d{1,2}[/.]\\d{1,2}[/.]\\d{2,4}\\b', 'gi'),
+      new RegExp('\\b\\d{4}-\\d{1,2}-\\d{1,2}\\b', 'g'),
+      new RegExp('\\b(?:tanggal\\s+)?\\d{1,2}\\s+(?:' + monthName + ')(?:\\s+\\d{4})?\\b', 'gi'),
+      new RegExp('\\b(?:' + monthName + ')\\s+\\d{1,2}(?:\\s+\\d{4})?\\b', 'gi'),
+      /\btahun\s+\d{4}\b/gi
+    ];
+    datePatterns.forEach(function (pattern) {
+      let dateMatch;
+      while ((dateMatch = pattern.exec(source))) {
+        const translated = translateIdDateTime(dateMatch[0]);
+        if (translated) output = output.split(dateMatch[0]).join(translated.zh);
+      }
+    });
+
+    const outputDatePatterns = [
+      new RegExp('\\b(?:' + monthName + ')\\s+\\d{1,2}(?:,?\\s+\\d{4})?\\b', 'gi'),
+      new RegExp('\\b\\d{1,2}\\s+(?:' + monthName + ')(?:\\s+\\d{4})?\\b', 'gi')
+    ];
+    outputDatePatterns.forEach(function (pattern) {
+      let dateMatch;
+      const sourceOutput = output;
+      while ((dateMatch = pattern.exec(sourceOutput))) {
+        const translated = translateIdDateTime(dateMatch[0]);
+        if (translated) output = output.split(dateMatch[0]).join(translated.zh);
+      }
+    });
+    return output;
+  }
+
   /* ---------------- Online (MyMemory) ---------------- */
   function decodeEntities(text) {
     return String(text || '')
@@ -794,6 +857,7 @@ const MJTranslate = (function () {
     phraseById: phraseById,
     phraseByZh: phraseByZh,
     translateIdDateTime: translateIdDateTime,
+    replaceDateTimesInTranslation: replaceDateTimesInTranslation,
     onlineTranslate: onlineTranslate
   };
 })();
