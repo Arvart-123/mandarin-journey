@@ -389,6 +389,15 @@
     }, AUTO_DELAY);
   }
 
+  function isPlausibleIdToZh(text) {
+    const out = String(text || '').trim();
+    if (!out) return false;
+    if (!/[\u3400-\u4dbf\u4e00-\u9fff]/.test(out)) return false;
+    if (/翻译\s*从|印尼.*到.*中国|印度尼西亚.*到.*中国|翻译.{0,12}(印尼|中国)/.test(out)) return false;
+    if (/^不我(?:想|要|会|能)/.test(out)) return false;
+    return true;
+  }
+
   async function runIdToZh(text, seq, signal, usedDir) {
     const phrase = MJTranslate.phraseById(text);
     if (phrase) {
@@ -422,6 +431,10 @@
     if (typeof fetch === 'function' && navigator.onLine !== false) {
       try {
         online = await MJTranslate.onlineTranslate(text, 'id', 'zh-CN', signal);
+        if (!isPlausibleIdToZh(online)) {
+          online = null;
+          onlineError = new Error('hasil terjemahan online tidak wajar');
+        }
       } catch (err) {
         if (err && err.name === 'AbortError') return;
         onlineError = err;
